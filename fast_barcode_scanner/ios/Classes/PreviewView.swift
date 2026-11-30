@@ -43,10 +43,13 @@ class PreviewView: UIView, FlutterPlatformView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        guard let previewLayer = previewLayer else { return }
+        // The view that entered the window last is the one on screen, so it
+        // takes the layer even from a view that still hosts it.
         if window == nil {
             releasePreviewLayer()
         } else {
-            hostUnlessTaken()
+            host(previewLayer)
         }
     }
 
