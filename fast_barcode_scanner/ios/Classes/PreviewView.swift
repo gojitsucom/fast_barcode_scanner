@@ -66,13 +66,24 @@ class PreviewView: UIView, FlutterPlatformView {
         CATransaction.setDisableActions(true)
         if previewLayer.superlayer !== layer {
             if let currentHost = previewLayer.superlayer?.delegate as? PreviewView {
-                previousHosts = (currentHost.previousHosts + [WeakPreviewView(view: currentHost)])
-                    .filter { $0.view != nil }
+                previousHosts = hostHistory(takingFrom: currentHost)
             }
             layer.addSublayer(previewLayer)
         }
         previewLayer.frame = bounds
         CATransaction.commit()
+    }
+
+    // Views can take the layer from each other many times, so keep each live
+    // host once, at its newest position, and never this view itself.
+    private func hostHistory(takingFrom currentHost: PreviewView) -> [WeakPreviewView] {
+        var seen = Set<ObjectIdentifier>([ObjectIdentifier(self)])
+        let newestFirst = (currentHost.previousHosts + [WeakPreviewView(view: currentHost)]).reversed()
+        let uniqueNewestFirst = newestFirst.filter { entry in
+            guard let view = entry.view else { return false }
+            return seen.insert(ObjectIdentifier(view)).inserted
+        }
+        return uniqueNewestFirst.reversed()
     }
 
     private func releasePreviewLayer() {
