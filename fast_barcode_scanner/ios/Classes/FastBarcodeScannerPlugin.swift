@@ -139,8 +139,8 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
 
         let scanner: BarcodeScanner
         if configuration.apiMode == .avFoundation {
-            scanner = AVFoundationBarcodeScanner(barcodeObjectLayerConverter: { barcodes in
-                self.camera?.previewLayer.transformedMetadataObject(for: barcodes) as? AVMetadataMachineReadableCodeObject
+            scanner = AVFoundationBarcodeScanner(barcodeObjectLayerConverter: { [weak self] barcodes in
+                self?.camera?.previewLayer.transformedMetadataObject(for: barcodes) as? AVMetadataMachineReadableCodeObject
             }, onCacheImage: onCacheImage) { [weak self] barcodes in
                 // Convert to Pigeon barcodes and send via FlutterApi
                 guard let self = self, let flutterApi = self.flutterApi else { return }
@@ -153,10 +153,10 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
                 }
             }
         } else {
-            scanner = VisionBarcodeScanner(cornerPointConverter: { observation in
+            scanner = VisionBarcodeScanner(cornerPointConverter: { [weak self] observation in
 
                 func convert(point: CGPoint) -> CGPoint? {
-                    self.camera?.previewLayer.layerPointConverted(fromCaptureDevicePoint: point)
+                    self?.camera?.previewLayer.layerPointConverted(fromCaptureDevicePoint: point)
                 }
 
                 guard let topLeft = convert(point: CGPoint(x: observation.topLeft.x, y: 1 - observation.topLeft.y)),
