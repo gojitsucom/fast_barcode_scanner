@@ -10,6 +10,11 @@ import Flutter
 
 class PreviewView: UIView, FlutterPlatformView {
     private let previewLayer: AVCaptureVideoPreviewLayer?
+    /// The view this one took the shared layer from. Flutter can remove a
+    /// platform view from the window without disposing it, and the older view
+    /// may already be back in the window by then, so the layer is handed back
+    /// directly instead of waiting for a layout pass.
+    private weak var previousHost: PreviewView?
 
     init(frame: CGRect, previewLayer: AVCaptureVideoPreviewLayer?) {
         self.previewLayer = previewLayer
@@ -23,6 +28,10 @@ class PreviewView: UIView, FlutterPlatformView {
         fatalError("init(coder:) is not supported")
     }
 
+    deinit {
+        releasePreviewLayer()
+    }
+
     func view() -> UIView {
         self
     }
@@ -34,7 +43,11 @@ class PreviewView: UIView, FlutterPlatformView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        hostUnlessTaken()
+        if window == nil {
+            releasePreviewLayer()
+        } else {
+            hostUnlessTaken()
+        }
     }
 
     // A newer preview view takes the shared layer over. Take it back only once
@@ -49,9 +62,20 @@ class PreviewView: UIView, FlutterPlatformView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if previewLayer.superlayer !== layer {
+            if let currentHost = previewLayer.superlayer?.delegate as? PreviewView {
+                previousHost = currentHost
+            }
             layer.addSublayer(previewLayer)
         }
         previewLayer.frame = bounds
         CATransaction.commit()
+    }
+
+    private func releasePreviewLayer() {
+        guard let previewLayer = previewLayer, previewLayer.superlayer === layer else { return }
+        previewLayer.removeFromSuperlayer()
+        if let previousHost = previousHost, previousHost.window != nil {
+            previousHost.host(previewLayer)
+        }
     }
 }
