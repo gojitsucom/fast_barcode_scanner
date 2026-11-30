@@ -140,7 +140,7 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
         let scanner: BarcodeScanner
         if configuration.apiMode == .avFoundation {
             scanner = AVFoundationBarcodeScanner(barcodeObjectLayerConverter: { barcodes in
-                self.factory.preview?.videoPreviewLayer.transformedMetadataObject(for: barcodes) as? AVMetadataMachineReadableCodeObject
+                self.camera?.previewLayer.transformedMetadataObject(for: barcodes) as? AVMetadataMachineReadableCodeObject
             }, onCacheImage: onCacheImage) { [weak self] barcodes in
                 // Convert to Pigeon barcodes and send via FlutterApi
                 guard let self = self, let flutterApi = self.flutterApi else { return }
@@ -156,7 +156,7 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
             scanner = VisionBarcodeScanner(cornerPointConverter: { observation in
 
                 func convert(point: CGPoint) -> CGPoint? {
-                    self.factory.preview?.videoPreviewLayer.layerPointConverted(fromCaptureDevicePoint: point)
+                    self.camera?.previewLayer.layerPointConverted(fromCaptureDevicePoint: point)
                 }
 
                 guard let topLeft = convert(point: CGPoint(x: observation.topLeft.x, y: 1 - observation.topLeft.y)),
@@ -210,8 +210,7 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
             }
         }
 
-        // AVCaptureVideoPreviewLayer shows the current camera's session
-        factory.session = camera.session
+        factory.camera = camera
 
         camera.start()
         self.camera = camera
@@ -236,6 +235,7 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
     func disposeInternal() {
         camera?.stop()
         camera = nil
+        factory.camera = nil
     }
 
     func startDetectorInternal() throws {

@@ -9,28 +9,49 @@ import AVFoundation
 import Flutter
 
 class PreviewView: UIView, FlutterPlatformView {
+    private let previewLayer: AVCaptureVideoPreviewLayer?
+
+    init(frame: CGRect, previewLayer: AVCaptureVideoPreviewLayer?) {
+        self.previewLayer = previewLayer
+        super.init(frame: frame)
+        if let previewLayer = previewLayer {
+            host(previewLayer)
+        }
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
     func view() -> UIView {
         self
     }
 
-    // MARK: AVFoundation session
-    var session: AVCaptureSession? {
-        get {
-            videoPreviewLayer.session
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        hostUnlessTaken()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        hostUnlessTaken()
+    }
+
+    // A newer preview view takes the shared layer over. Take it back only once
+    // that view lets it go, and never resize a layer another view hosts.
+    private func hostUnlessTaken() {
+        guard let previewLayer = previewLayer,
+              previewLayer.superlayer == nil || previewLayer.superlayer === layer else { return }
+        host(previewLayer)
+    }
+
+    private func host(_ previewLayer: AVCaptureVideoPreviewLayer) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if previewLayer.superlayer !== layer {
+            layer.addSublayer(previewLayer)
         }
-
-        set {
-            videoPreviewLayer.session = newValue
-        }
+        previewLayer.frame = bounds
+        CATransaction.commit()
     }
-
-    var videoPreviewLayer: AVCaptureVideoPreviewLayer {
-        (layer as! AVCaptureVideoPreviewLayer)
-    }
-
-    // MARK: UIView
-    override class var layerClass: AnyClass {
-        AVCaptureVideoPreviewLayer.self
-    }
-
 }

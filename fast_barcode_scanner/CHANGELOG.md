@@ -1,3 +1,6 @@
+## 3.2.3
+- iOS: fix the `NSGenericException` crash "startRunning may not be called between calls to beginConfiguration and commitConfiguration" in `Camera.start()` (MOB-3960). Each preview view set its layer's session on the main thread. AVFoundation reconfigures the session for that, which could overlap `startRunning` on the session queue when the scanner reopened. The camera now owns one preview layer and attaches it on the session queue before the first start. Preview views only host that layer. A newer preview view takes it from an older one, and the older one takes it back once the newer one lets it go.
+
 ## 3.2.2
 - iOS: `retrieveCachedImage` returns the cached frame's path. It used to return the frame's `file:` URL with the scheme removed, whose path is percent-encoded: a value with `|` (an OSM DataMatrix) came back as `…%7C….jpeg` while the file was named with the `|`, so callers found no file and posted no photo. The file now gets a name of its own (a UUID) instead of the value, so a value with `/`, or one too long for a file name, can be cached too, and the cache map is guarded by a lock, since it is written on the capture queue and read on the platform thread.
 - Dart: a `file:` URL reported by an older native build is resolved to its path instead of having its scheme stripped.
