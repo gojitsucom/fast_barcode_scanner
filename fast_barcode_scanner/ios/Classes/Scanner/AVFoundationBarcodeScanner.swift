@@ -126,20 +126,6 @@ class AVFoundationBarcodeScanner: NSObject, BarcodeScanner, AVCaptureMetadataOut
 	}
 }
 
-extension Array where Element == CGPoint {
-    // convert bounding Rect to point list
-    var pointList: [[Int]] {
-        get {
-            [
-                [Int(self[0].x), Int(self[0].y)],
-                [Int(self[1].x), Int(self[1].y)],
-                [Int(self[2].x), Int(self[2].y)],
-                [Int(self[3].x), Int(self[3].y)]
-            ]
-        }
-    }
-}
-
 extension AVFoundationBarcodeScanner: AVCapturePhotoCaptureDelegate {
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         isCapturing = false

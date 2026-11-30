@@ -165,12 +165,7 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
                       let bottomLeft = convert(point: CGPoint(x: observation.bottomLeft.x, y: 1 - observation.bottomLeft.y)) else {
                     return []
                 }
-                return [
-                    [Int(topRight.x), Int(topRight.y)],
-                    [Int(topLeft.x), Int(topLeft.y)],
-                    [Int(bottomLeft.x), Int(bottomLeft.y)],
-                    [Int(bottomRight.x), Int(bottomRight.y)]
-                ]
+                return [topRight, topLeft, bottomLeft, bottomRight].pointList
             }, confidence: configuration.confidence ?? 0.6, onCacheImage: onCacheImage, resultHandler: { [weak self] barcodes in
                 // Convert to Pigeon barcodes and send via FlutterApi
                 guard let self = self, let flutterApi = self.flutterApi else { return }
