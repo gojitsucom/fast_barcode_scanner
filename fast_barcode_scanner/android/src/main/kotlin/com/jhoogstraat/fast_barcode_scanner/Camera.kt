@@ -155,11 +155,17 @@ class Camera(
         val cameraProviderFuture = ProcessCameraProvider.getInstance(activity)
 
         val loadingCompleter = TaskCompletionSource<PreviewConfiguration>()
+        // Runs on the main looper: an uncaught throw here kills the app (MOB-4120).
         cameraProviderFuture.addListener({
-            cameraProvider = cameraProviderFuture.get()
-            isInitialized = true
-            bindCameraUseCases()
-            loadingCompleter.setResult(getPreviewConfiguration())
+            try {
+                cameraProvider = cameraProviderFuture.get()
+                isInitialized = true
+                bindCameraUseCases()
+                loadingCompleter.setResult(getPreviewConfiguration())
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to load camera", e)
+                loadingCompleter.setException(e)
+            }
         }, ContextCompat.getMainExecutor(activity))
 
         return loadingCompleter.task
@@ -194,6 +200,10 @@ class Camera(
 
         // Selector and UseCases need to be rebuild when rebinding them
         buildSelectorAndUseCases()
+
+        if (!cameraProvider.hasCamera(cameraSelector)) {
+            throw ScannerException.NoInputDeviceForConfig(scannerConfiguration)
+        }
 
         // As required by CameraX, unbinds all use cases before trying to re-bind any of them.
         cameraProvider.unbindAll()

@@ -71,7 +71,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
                 this.camera!!.requestPermissions()
                     .continueWithTask { this.camera!!.loadCamera() }
                     .addOnSuccessListener { callback(Result.success(it)) }
-                    .addOnFailureListener { callback(Result.failure(it)) }
+                    .addOnFailureListener { callback(Result.failure(it.toFlutterError())) }
                 return
             }
 
@@ -96,7 +96,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
             camera.requestPermissions()
                 .continueWithTask { camera.loadCamera() }
                 .addOnSuccessListener { callback(Result.success(it)) }
-                .addOnFailureListener { callback(Result.failure(it)) }
+                .addOnFailureListener { callback(Result.failure(it.toFlutterError())) }
 
         } catch (e: Exception) {
             callback(Result.failure(e))

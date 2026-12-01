@@ -14,6 +14,9 @@ fun Exception.asFlutterResult(callback: (Result<Unit>) -> Unit) {
     }
 }
 
+fun Exception.toFlutterError(): FlutterError =
+    (this as? ScannerException ?: ScannerException.Unknown(this)).toFlutterError()
+
 sealed class ScannerException : Exception() {
     class NotInitialized : ScannerException()
     class AlreadyInitialized : ScannerException()
