@@ -67,11 +67,11 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
     // FastBarcodeScannerHostApi implementation
     override fun initialize(configuration: ScannerConfiguration, callback: (Result<PreviewConfiguration>) -> Unit) {
         try {
-            if (this.camera != null) {
-                this.camera!!.requestPermissions()
-                    .continueWithTask { this.camera!!.loadCamera() }
+            this.camera?.let { existing ->
+                existing.requestPermissions()
+                    .continueWithTask { existing.loadCamera() }
                     .addOnSuccessListener { callback(Result.success(it)) }
-                    .addOnFailureListener { callback(Result.failure(it.toFlutterError())) }
+                    .addOnFailureListener { failInitialize(existing, it, callback) }
                 return
             }
 
@@ -96,7 +96,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
             camera.requestPermissions()
                 .continueWithTask { camera.loadCamera() }
                 .addOnSuccessListener { callback(Result.success(it)) }
-                .addOnFailureListener { callback(Result.failure(it.toFlutterError())) }
+                .addOnFailureListener { failInitialize(camera, it, callback) }
 
         } catch (e: Exception) {
             callback(Result.failure(e))
@@ -143,14 +143,28 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
         }
     }
 
+    // A retry must build a new Camera from its own configuration, so a failed one is released.
+    private fun failInitialize(
+        failed: Camera,
+        error: Exception,
+        callback: (Result<PreviewConfiguration>) -> Unit
+    ) {
+        if (camera === failed) releaseCamera()
+        callback(Result.failure(error.toFlutterError()))
+    }
+
+    private fun releaseCamera() {
+        camera?.also {
+            it.stopCamera()
+            it.flutterTextureEntry.release()
+            activityBinding?.removeRequestPermissionsResultListener(it)
+        }
+        camera = null
+    }
+
     override fun dispose(callback: (Result<Unit>) -> Unit) {
         try {
-            camera?.also {
-                it.stopCamera()
-                it.flutterTextureEntry.release()
-                activityBinding?.removeRequestPermissionsResultListener(it)
-            }
-            camera = null
+            releaseCamera()
             callback(Result.success(Unit))
         } catch (e: Exception) {
             callback(Result.failure(e))

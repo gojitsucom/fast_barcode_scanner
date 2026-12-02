@@ -1,6 +1,7 @@
 ## 3.2.4
 - Android: fix the fatal `IllegalArgumentException` "No available camera can be found" when the scanner opens (MOB-4120). The camera bind ran in a CameraX listener on the main looper with no try/catch. It now checks that a camera matches the selector first. A missing camera fails `initialize` with code `NO_INPUT_DEVICE`. Any other load error fails it with its own code, not a crash.
 - Android: `initialize` failures now reach Dart with the `ScannerException` codes (`UNAUTHORIZED`, `NO_INPUT_DEVICE`, `UNKNOWN`). They used to carry the Kotlin class name as the code.
+- Android: failed `initialize` releases its camera. Retry builds new camera from retry's configuration instead of reusing failed one.
 
 ## 3.2.3
 - iOS: fix the `NSGenericException` crash "startRunning may not be called between calls to beginConfiguration and commitConfiguration" in `Camera.start()` (MOB-3960). Each preview view set its layer's session on the main thread. AVFoundation reconfigures the session for that, which could overlap `startRunning` on the session queue when the scanner reopened. The camera now owns one preview layer and attaches it on the session queue before the first start. Preview views only host that layer. A newer preview view takes it from an older one, and the older one takes it back once the newer one lets it go.
