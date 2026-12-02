@@ -165,7 +165,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
         val released = camera ?: return
         camera = null
         try {
-            released.stopCamera()
+            released.release()
         } finally {
             released.flutterTextureEntry.release()
             activityBinding?.removeRequestPermissionsResultListener(released)

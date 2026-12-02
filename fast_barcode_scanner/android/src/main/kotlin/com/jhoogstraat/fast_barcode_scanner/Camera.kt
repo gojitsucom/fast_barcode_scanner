@@ -59,6 +59,7 @@ class Camera(
 
     /* State */
     private var isInitialized = false
+    private var isReleased = false
     private val isRunning: Boolean
         get() = ::preview.isInitialized && cameraProvider.isBound(preview)
     val torchState: Boolean
@@ -158,6 +159,8 @@ class Camera(
         // Runs on the main looper: an uncaught throw here kills the app (MOB-4120).
         cameraProviderFuture.addListener({
             try {
+                // Plugin may have released this camera before the provider was ready.
+                if (isReleased) throw ScannerException.NotInitialized()
                 cameraProvider = cameraProviderFuture.get()
                 isInitialized = true
                 bindCameraUseCases()
@@ -236,6 +239,11 @@ class Camera(
             return
 
         bindCameraUseCases()
+    }
+
+    fun release() {
+        isReleased = true
+        stopCamera()
     }
 
     fun stopCamera() {
