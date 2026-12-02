@@ -201,12 +201,14 @@ class Camera(
         // Selector and UseCases need to be rebuild when rebinding them
         buildSelectorAndUseCases()
 
+        // As required by CameraX, unbinds all use cases before trying to re-bind any of them.
+        // Unbind before the camera check too: a rejected selector already replaced the use cases,
+        // so a session left bound here could not be stopped later.
+        cameraProvider.unbindAll()
+
         if (!cameraProvider.hasCamera(cameraSelector)) {
             throw ScannerException.NoInputDeviceForConfig(scannerConfiguration)
         }
-
-        // As required by CameraX, unbinds all use cases before trying to re-bind any of them.
-        cameraProvider.unbindAll()
 
         // Bind camera to Lifecycle
         camera = cameraProvider.bindToLifecycle(
@@ -237,7 +239,8 @@ class Camera(
     }
 
     fun stopCamera() {
-        if (!isRunning || !isInitialized) {
+        // isRunning reads cameraProvider, which is unset when provider loading failed.
+        if (!isInitialized || !isRunning) {
             return
         }
 
