@@ -69,7 +69,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
         try {
             this.camera?.let { existing ->
                 existing.requestPermissions()
-                    .continueWithTask { existing.loadCamera() }
+                    .continueWithTask { loadIfCurrent(existing) }
                     .addOnSuccessListener { callback(Result.success(it)) }
                     .addOnFailureListener { failInitialize(existing, it, callback) }
                 return
@@ -94,7 +94,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
             activityBinding.addRequestPermissionsResultListener(camera)
 
             camera.requestPermissions()
-                .continueWithTask { camera.loadCamera() }
+                .continueWithTask { loadIfCurrent(camera) }
                 .addOnSuccessListener { callback(Result.success(it)) }
                 .addOnFailureListener { failInitialize(camera, it, callback) }
 
@@ -141,6 +141,13 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
         } catch (e: Exception) {
             callback(Result.failure(e))
         }
+    }
+
+    // dispose() can run between requestPermissions() and this continuation.
+    // Loading a released camera would bind it with no plugin owner.
+    private fun loadIfCurrent(candidate: Camera): Task<PreviewConfiguration> {
+        if (camera !== candidate) throw ScannerException.NotInitialized()
+        return candidate.loadCamera()
     }
 
     // A retry must build a new Camera from its own configuration, so a failed one is released.
