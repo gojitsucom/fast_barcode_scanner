@@ -60,7 +60,7 @@ class Camera(
     /* State */
     private var isInitialized = false
     private val isRunning: Boolean
-        get() = cameraProvider.isBound(preview)
+        get() = ::preview.isInitialized && cameraProvider.isBound(preview)
     val torchState: Boolean
         get() = camera.cameraInfo.torchState.value == TorchState.ON
 

@@ -149,17 +149,20 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
         error: Exception,
         callback: (Result<PreviewConfiguration>) -> Unit
     ) {
-        if (camera === failed) releaseCamera()
+        // Runs on the main looper: a throw from release would kill the app.
+        if (camera === failed) runCatching { releaseCamera() }
         callback(Result.failure(error.toFlutterError()))
     }
 
     private fun releaseCamera() {
-        camera?.also {
-            it.stopCamera()
-            it.flutterTextureEntry.release()
-            activityBinding?.removeRequestPermissionsResultListener(it)
-        }
+        val released = camera ?: return
         camera = null
+        try {
+            released.stopCamera()
+        } finally {
+            released.flutterTextureEntry.release()
+            activityBinding?.removeRequestPermissionsResultListener(released)
+        }
     }
 
     override fun dispose(callback: (Result<Unit>) -> Unit) {
