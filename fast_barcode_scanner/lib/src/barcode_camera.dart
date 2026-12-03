@@ -48,7 +48,7 @@ class BarcodeCamera extends StatefulWidget {
   final bool legacyImageCache;
 
   /// Buffers recent frames so each [BarcodeData.frameId] can be passed to
-  /// [CameraController.encodeFrame]. Off: no frame copies, `frameId` is null.
+  /// [CameraController.encodeFrame].
   final bool frameRing;
   final OnDetectionHandler? onScan;
   final List<Widget> children;

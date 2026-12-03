@@ -2,7 +2,7 @@
 - Add `BarcodeData.frameId`, `ScannerConfiguration.legacyImageCache`, `ScannerConfiguration.frameRing` (null means off) and `FastBarcodeScannerPlatform.encodeFrame`.
 - Source-breaking for custom implementations and fakes:
   - `FastBarcodeScannerPlatform.init` gained the named parameters `legacyImageCache` and `frameRing`; overrides must declare both.
-  - `BarcodeData ==` and `hashCode` include `frameId`, so the same value read from two frames no longer compares equal.
+  - `BarcodeData ==` and `hashCode` also compare `frameId`.
 - Add the `meta` dependency the generated Pigeon code imports.
 
 ## 3.2.0

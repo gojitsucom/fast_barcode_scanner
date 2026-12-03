@@ -1,13 +1,14 @@
 ## 3.3.0
 - `BarcodeData.frameId` and `CameraController.encodeFrame(frameId)` to encode the camera frame a code was read from. `initialize` and `BarcodeCamera` take `legacyImageCache` (default `true`) to keep the per-code image cache.
-- The frame ring is opt-in: `initialize` and `BarcodeCamera` take `frameRing` (default `false`). Off, no frame is copied or held, codes carry `frameId: null` and `encodeFrame` returns null.
+- The frame ring is opt-in: `initialize` and `BarcodeCamera` take `frameRing` (default `false`). Off, the ring copies and holds no frame, codes carry `frameId: null` and `encodeFrame` returns null.
+- `frameRing` and `legacyImageCache` apply only when `initialize` creates the camera. A repeated `initialize` without `dispose()` keeps the values the camera was created with, like the iOS `apiMode`. Call `dispose()` before changing them.
 - With `frameRing: true`, Android and iOS (Vision) keep the last 16 frames that yielded codes in memory, downscaled to a long edge of at most 1280 px. A frame with the same codes as the newest one replaces it only within 500 ms of that frame, then takes a new id. `encodeFrame` writes the frame as JPEG (quality 85) and returns its path, or null once the frame has left the ring. The iOS AVFoundation path reports no `frameId`.
 - `encodeFrame` rethrows platform errors without putting the scanner into its error state.
 - Android: a frame whose copy fails is dropped and logged instead of crashing the app.
 - Source-breaking for custom implementations and fakes:
   - `FastBarcodeScannerPlatform.init` gained the named parameters `legacyImageCache` and `frameRing`; overrides must declare both.
   - `CameraController.encodeFrame` is a new abstract member; classes that implement `CameraController` must add it.
-  - `BarcodeData ==` and `hashCode` include `frameId`, so the same value read from two frames no longer compares equal.
+  - `BarcodeData ==` and `hashCode` also compare `frameId`.
 
 ## 3.2.3
 - iOS: fix the `NSGenericException` crash "startRunning may not be called between calls to beginConfiguration and commitConfiguration" in `Camera.start()` (MOB-3960). Each preview view set its layer's session on the main thread. AVFoundation reconfigures the session for that, which could overlap `startRunning` on the session queue when the scanner reopened. The camera now owns one preview layer and attaches it on the session queue before the first start. Preview views only host that layer. A newer preview view takes it from an older one, and the older one takes it back once the newer one lets it go.
