@@ -1,4 +1,5 @@
-## 3.3.0
+## 4.0.0
+- Breaks the Pigeon wire format: `BarcodeData` gained `frameId`. Native code from `fast_barcode_scanner` below 3.3.0 sends a `BarcodeData` this version cannot decode, so every detection fails. Use it only with `fast_barcode_scanner` 3.3.0 or later.
 - Add `BarcodeData.frameId`, `ScannerConfiguration.legacyImageCache`, `ScannerConfiguration.frameRing` (null means off) and `FastBarcodeScannerPlatform.encodeFrame`.
 - Source-breaking for custom implementations and fakes:
   - `FastBarcodeScannerPlatform.init` gained the named parameters `legacyImageCache` and `frameRing`; overrides must declare both.

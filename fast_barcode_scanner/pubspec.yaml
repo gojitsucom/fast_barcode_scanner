@@ -16,7 +16,7 @@ dependencies:
     hosted:
       name: fast_barcode_scanner_platform_interface
       url: http://nexus.gojitsu.com:7777
-    version: ^3.3.0
+    version: ^4.0.0
 
 dev_dependencies:
   flutter_test:

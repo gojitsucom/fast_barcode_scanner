@@ -135,7 +135,7 @@ class Camera(
 
     private fun pauseForDetectionMode() {
         if (scannerConfiguration.mode == DetectionMode.PAUSE_DETECTION) {
-            stopDetector()
+            if (isRunning) stopDetector()
         } else if (scannerConfiguration.mode == DetectionMode.PAUSE_VIDEO) {
             stopCamera()
         }

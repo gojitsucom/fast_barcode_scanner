@@ -1,4 +1,5 @@
 ## 3.3.0
+- Requires `fast_barcode_scanner_platform_interface` 4.0.0, which breaks the Pigeon wire format of older native code.
 - `BarcodeData.frameId` and `CameraController.encodeFrame(frameId)` to encode the camera frame a code was read from. `initialize` and `BarcodeCamera` take `legacyImageCache` (default `true`) to keep the per-code image cache.
 - The frame ring is opt-in: `initialize` and `BarcodeCamera` take `frameRing` (default `false`). Off, the ring copies and holds no frame, codes carry `frameId: null` and `encodeFrame` returns null.
 - `frameRing` and `legacyImageCache` apply only when `initialize` creates the camera. A repeated `initialize` without `dispose()` keeps the values the camera was created with, like the iOS `apiMode`. Call `dispose()` before changing them.
