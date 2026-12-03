@@ -156,10 +156,9 @@ class Camera(
         val cameraProviderFuture = ProcessCameraProvider.getInstance(activity)
 
         val loadingCompleter = TaskCompletionSource<PreviewConfiguration>()
-        // Runs on the main looper: an uncaught throw here kills the app (MOB-4120).
+        // Runs on the main looper: an uncaught throw here kills the app.
         cameraProviderFuture.addListener({
             try {
-                // Plugin may have released this camera before the provider was ready.
                 if (isReleased) throw ScannerException.NotInitialized()
                 cameraProvider = cameraProviderFuture.get()
                 isInitialized = true
@@ -205,8 +204,7 @@ class Camera(
         buildSelectorAndUseCases()
 
         // As required by CameraX, unbinds all use cases before trying to re-bind any of them.
-        // Unbind before the camera check too: a rejected selector already replaced the use cases,
-        // so a session left bound here could not be stopped later.
+        // Also before the camera check: a session left bound here could not be stopped later.
         cameraProvider.unbindAll()
 
         if (!cameraProvider.hasCamera(cameraSelector)) {
@@ -243,7 +241,12 @@ class Camera(
 
     fun release() {
         isReleased = true
-        stopCamera()
+        try {
+            stopCamera()
+        } finally {
+            cameraExecutor.shutdown()
+            barcodeScanner.close()
+        }
     }
 
     fun stopCamera() {

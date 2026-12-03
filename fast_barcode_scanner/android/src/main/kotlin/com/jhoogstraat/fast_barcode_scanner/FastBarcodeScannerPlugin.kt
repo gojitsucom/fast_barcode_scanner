@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.MediaStore
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
@@ -99,7 +100,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
                 .addOnFailureListener { failInitialize(camera, it, callback) }
 
         } catch (e: Exception) {
-            callback(Result.failure(e))
+            callback(Result.failure(e.toFlutterError()))
         }
     }
 
@@ -109,7 +110,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
             camera.startCamera()
             callback(Result.success(Unit))
         } catch (e: Exception) {
-            callback(Result.failure(e))
+            callback(Result.failure(e.toFlutterError()))
         }
     }
 
@@ -143,8 +144,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
         }
     }
 
-    // dispose() can run between requestPermissions() and this continuation.
-    // Loading a released camera would bind it with no plugin owner.
+    // dispose() can run before this continuation, and loading then binds a camera no plugin owns.
     private fun loadIfCurrent(candidate: Camera): Task<PreviewConfiguration> {
         if (camera !== candidate) throw ScannerException.NotInitialized()
         return candidate.loadCamera()
@@ -157,7 +157,10 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
         callback: (Result<PreviewConfiguration>) -> Unit
     ) {
         // Runs on the main looper: a throw from release would kill the app.
-        if (camera === failed) runCatching { releaseCamera() }
+        if (camera === failed) {
+            runCatching { releaseCamera() }
+                .onFailure { Log.e("fast_barcode_scanner", "Failed to release camera", it) }
+        }
         callback(Result.failure(error.toFlutterError()))
     }
 
@@ -201,7 +204,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
             val result = camera.changeConfiguration(configuration)
             callback(Result.success(result))
         } catch (e: Exception) {
-            callback(Result.failure(e))
+            callback(Result.failure(e.toFlutterError()))
         }
     }
 
