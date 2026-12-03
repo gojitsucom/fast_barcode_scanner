@@ -19,7 +19,7 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
     var onCacheImage: ((String, UIImage) -> Void)
     private let cachesLegacyImage: Bool
     private let frameRing: FrameRing<CGImage>?
-    private let ciContext = CIContext()
+    private lazy var ciContext = CIContext()
 
     /// The frame Vision is reading right now. `perform` calls the completion handler before it
     /// returns, so the handler keeps the pixels of the buffer its codes came from, and renders
@@ -32,7 +32,9 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
     private let outputQueue = DispatchQueue(label: "fast_barcode_scanner.data.serial", qos: .userInitiated,
             attributes: [], autoreleaseFrequency: .workItem)
     private lazy var visionBarcodesRequests: [VNDetectBarcodesRequest]! = {
-        let request = VNDetectBarcodesRequest(completionHandler: handleVisionRequestUpdate)
+        let request = VNDetectBarcodesRequest { [weak self] request, error in
+            self?.handleVisionRequestUpdate(request: request, error: error)
+        }
         if #available(iOS 15, *) {
             request.revision = VNDetectBarcodesRequestRevision2
         }
