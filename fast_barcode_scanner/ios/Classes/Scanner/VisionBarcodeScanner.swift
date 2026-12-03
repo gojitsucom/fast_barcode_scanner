@@ -19,12 +19,13 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
     var onCacheImage: ((String, UIImage) -> Void)
     private let cachesLegacyImage: Bool
     private let frameRing: FrameRing<CGImage>?
+    private let ringGeneration: Int64
     private lazy var ciContext = CIContext()
 
     /// The frame Vision is reading right now. `perform` calls the completion handler before it
     /// returns, so the handler keeps the pixels of the buffer its codes came from, and renders
     /// them only when codes were found.
-    private var detectingFrame: (image: CIImage, ringGeneration: Int64)?
+    private var detectingFrame: CIImage?
 
     private static let maxFrameLongEdge: CGFloat = 1280
 
@@ -94,6 +95,7 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
         self.onCacheImage = onCacheImage ?? { _, _ in }
         self.cachesLegacyImage = onCacheImage != nil
         self.frameRing = frameRing
+        self.ringGeneration = frameRing?.generation ?? 0
         super.init()
 
         output.alwaysDiscardsLateVideoFrames = true
@@ -112,7 +114,7 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         if let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) {
             if cachesLegacyImage || frameRing != nil {
-                detectingFrame = (CIImage(cvPixelBuffer: pixelBuffer), frameRing?.generation ?? 0)
+                detectingFrame = CIImage(cvPixelBuffer: pixelBuffer)
             }
             defer { detectingFrame = nil }
 
@@ -181,15 +183,15 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
 
     private func keepDetectingFrame(codeValues: Set<String>) -> Int64? {
         guard let frameRing = frameRing, let frame = detectingFrame,
-              let cgImage = downscaledCGImage(frame.image) else {
+              let cgImage = downscaledCGImage(frame) else {
             return nil
         }
-        return frameRing.put(codeValues: codeValues, frame: cgImage, generation: frame.ringGeneration)
+        return frameRing.put(codeValues: codeValues, frame: cgImage, generation: ringGeneration)
     }
 
     private func legacyCacheImage() -> UIImage? {
         guard cachesLegacyImage, let frame = detectingFrame,
-              let cgImage = ciContext.createCGImage(frame.image, from: frame.image.extent) else {
+              let cgImage = ciContext.createCGImage(frame, from: frame.extent) else {
             return nil
         }
         return UIImage(cgImage: cgImage, scale: 1, orientation: .right)

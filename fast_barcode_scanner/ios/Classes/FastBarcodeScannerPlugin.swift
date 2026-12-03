@@ -256,7 +256,7 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
     }
 
     func disposeInternal() {
-        camera?.stop()
+        camera?.dispose()
         camera = nil
         factory.camera = nil
         frameRing.clear()

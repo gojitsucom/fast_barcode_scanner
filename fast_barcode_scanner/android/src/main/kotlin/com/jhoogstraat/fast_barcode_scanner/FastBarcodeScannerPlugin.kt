@@ -159,7 +159,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
     override fun dispose(callback: (Result<Unit>) -> Unit) {
         try {
             camera?.also {
-                it.stopCamera()
+                it.dispose()
                 it.flutterTextureEntry.release()
                 activityBinding?.removeRequestPermissionsResultListener(it)
             }

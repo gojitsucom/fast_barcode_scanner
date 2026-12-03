@@ -61,6 +61,7 @@ class Camera(
 
     /* State */
     private var isInitialized = false
+    private var isDisposed = false
     private val isRunning: Boolean
         get() = cameraProvider.isBound(preview)
     val torchState: Boolean
@@ -88,9 +89,10 @@ class Camera(
                 override fun onSuccess(codes: List<Barcode>, imageProxy: ImageProxy) {
                     CoroutineScope(Dispatchers.Main).launch {
                         try {
-                            if (codes.isEmpty()) return@launch
+                            if (codes.isEmpty() || isDisposed) return@launch
                             pauseForDetectionMode()
                             val frameId = keepFrame(codes, imageProxy)
+                            if (isDisposed) return@launch
                             val code = codes.first().displayValue ?: return@launch
                             val image = imageProxy.image
                             if (scannerConfiguration.legacyImageCache != false && image != null) {
@@ -138,6 +140,11 @@ class Camera(
         } else if (scannerConfiguration.mode == DetectionMode.PAUSE_VIDEO) {
             stopCamera()
         }
+    }
+
+    fun dispose() {
+        isDisposed = true
+        stopCamera()
     }
 
     fun requestPermissions(): Task<Unit> {

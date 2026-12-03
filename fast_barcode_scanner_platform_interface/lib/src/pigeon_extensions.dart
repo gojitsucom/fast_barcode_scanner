@@ -333,12 +333,14 @@ extension BarcodeDataExtension on BarcodeData {
     String? value,
     BarcodeValueType? valueType,
     List<PointData?>? cornerPoints,
+    int? frameId,
   }) {
     return BarcodeData(
       type: type ?? this.type,
       value: value ?? this.value,
       valueType: valueType ?? this.valueType,
       cornerPoints: cornerPoints ?? this.cornerPoints,
+      frameId: frameId ?? this.frameId,
     );
   }
 

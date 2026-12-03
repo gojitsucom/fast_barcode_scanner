@@ -300,6 +300,14 @@ void main() {
       expect(decoded.frameId, isNull);
     });
 
+    test('BarcodeData copyWith keeps frameId', () {
+      final barcode =
+          BarcodeData(type: BarcodeType.qr, value: 'v', frameId: 42);
+
+      expect(barcode.copyWith(value: 'w').frameId, 42);
+      expect(barcode.copyWith(frameId: 7).frameId, 7);
+    });
+
     test('ScannerConfiguration carries frameRing', () {
       final configuration = ScannerConfiguration(
         types: [BarcodeType.qr],
