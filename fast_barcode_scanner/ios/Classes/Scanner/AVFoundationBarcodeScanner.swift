@@ -17,7 +17,7 @@ class AVFoundationBarcodeScanner: NSObject, BarcodeScanner, AVCaptureMetadataOut
     // metadata objects (barcodes) returned by AVFoundation are measured within the context of the VideoPreviewLayer
     // before some of the metadata can be used (like the location of the object's corner points), it must be converted by that layer
     // in order to decouple this class from the view, we need the plugin to provide a function in which to process these
-    // objects with the videoPreviewLayer reference
+    // objects with the camera's preview layer
     var barcodeMetadataConverter: AVBarcodeMetadataConverter
 
     // Acts as an "on detection notifier"
@@ -124,20 +124,6 @@ class AVFoundationBarcodeScanner: NSObject, BarcodeScanner, AVCaptureMetadataOut
             self.resultHandler(scannedCodes)
         }
 	}
-}
-
-extension Array where Element == CGPoint {
-    // convert bounding Rect to point list
-    var pointList: [[Int]] {
-        get {
-            [
-                [Int(self[0].x), Int(self[0].y)],
-                [Int(self[1].x), Int(self[1].y)],
-                [Int(self[2].x), Int(self[2].y)],
-                [Int(self[3].x), Int(self[3].y)]
-            ]
-        }
-    }
 }
 
 extension AVFoundationBarcodeScanner: AVCapturePhotoCaptureDelegate {

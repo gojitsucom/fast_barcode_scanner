@@ -15,6 +15,12 @@ class Camera: NSObject {
     // MARK: Session Management
 
     let session = AVCaptureSession()
+    /// AVFoundation reconfigures the session when a preview layer attaches.
+    /// Overlap with `startRunning` throws NSGenericException, and attaching
+    /// to a running session rebuilds the capture graph (MOB-3960). So the
+    /// camera owns one layer and attaches it on `sessionQueue` before the
+    /// first start; preview views only host it.
+    let previewLayer = AVCaptureVideoPreviewLayer()
     private let sessionQueue = DispatchQueue(label: "fast_barcode_scanner.session.serial")
     private var deviceInput: AVCaptureDeviceInput!
     private var captureDevice: AVCaptureDevice { deviceInput.device }
@@ -63,6 +69,7 @@ class Camera: NSObject {
         try sessionQueue.sync {
             if authorizationGranted {
                 try self.applyConfiguration(configuration)
+                self.previewLayer.session = self.session
                 self.addObservers()
             } else {
                 throw ScannerError.unauthorized

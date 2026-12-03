@@ -200,17 +200,3 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
         return ciContext.createCGImage(scaled, from: scaled.extent.integral)
     }
 }
-
-@available(iOS 11.0, *)
-extension VNBarcodeObservation {
-    var pointList: [[Int]] {
-        get {
-            [
-                [Int(topLeft.x), Int(topLeft.y)],
-                [Int(topRight.x), Int(topRight.y)],
-                [Int(bottomRight.x), Int(bottomRight.y)],
-                [Int(bottomLeft.x), Int(bottomLeft.y)]
-            ]
-        }
-    }
-}
