@@ -106,7 +106,6 @@ class BarcodeData {
   final BarcodeValueType? valueType;
   final List<PointData?>? cornerPoints;
 
-  /// Id of the camera frame the code was read from; see encodeFrame
   final int? frameId;
 }
 
@@ -151,10 +150,8 @@ class ScannerConfiguration {
   final IOSApiMode? apiMode;
   final double? confidence;
 
-  /// Keep caching one image per scanned code, next to the frame ring buffer
   final bool? legacyImageCache;
 
-  /// Buffer recent frames so codes carry a frame id for encodeFrame; null means off
   final bool? frameRing;
 }
 
@@ -235,8 +232,6 @@ abstract class FastBarcodeScannerHostApi {
   @async
   void clearCachedImage();
 
-  /// Encode a buffered camera frame to a JPEG file and return its path, or
-  /// null when the frame is no longer buffered
   @async
   String? encodeFrame(int frameId);
 }

@@ -136,7 +136,6 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let file = directory.appendingPathComponent(UUID().uuidString + ".jpeg")
         try jpeg.write(to: file)
-        // A path, not absoluteString: Dart opens it as a file path.
         return file.path
     }
 

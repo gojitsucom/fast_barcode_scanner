@@ -1,11 +1,5 @@
 import Foundation
 
-/// Last `capacity` frames that yielded codes, keyed by frame id.
-///
-/// A frame whose code set equals the newest slot's replaces that slot and keeps its id,
-/// so one label held in view does not fill the ring. Only within `overwriteWindowMs` of
-/// the slot's creation, so the slot keeps showing the moment the codes appeared, not
-/// whatever the camera points at later while the same code stays decodable at the edge.
 final class FrameRing<T> {
     private struct Slot {
         let id: Int64
@@ -21,7 +15,6 @@ final class FrameRing<T> {
     private var slots: [Slot] = []
     private let lock = NSLock()
 
-    // Never reset, so an id handed out before clear() cannot match a later frame.
     private var nextId: Int64 = 1
 
     private var _generation: Int64 = 0
@@ -34,7 +27,6 @@ final class FrameRing<T> {
         self.nowMs = nowMs
     }
 
-    /// Changes on every `clear()`; a copy taken before a clear passes the old value to `put`.
     var generation: Int64 {
         lock.lock()
         defer { lock.unlock() }
@@ -47,7 +39,6 @@ final class FrameRing<T> {
         return putLocked(codeValues: codeValues, frame: frame)
     }
 
-    /// Stores `frame` only when no `clear()` happened since `generation` was read.
     func put(codeValues: Set<String>, frame: T, generation: Int64) -> Int64? {
         lock.lock()
         defer { lock.unlock() }

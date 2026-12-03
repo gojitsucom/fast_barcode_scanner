@@ -242,7 +242,6 @@ class BarcodeData {
 
   List<PointData?>? cornerPoints;
 
-  /// Id of the camera frame the code was read from; see encodeFrame
   int? frameId;
 
   List<Object?> _toList() {
@@ -380,10 +379,8 @@ class ScannerConfiguration {
 
   double? confidence;
 
-  /// Keep caching one image per scanned code, next to the frame ring buffer
   bool? legacyImageCache;
 
-  /// Buffer recent frames so codes carry a frame id for encodeFrame; null means off
   bool? frameRing;
 
   List<Object?> _toList() {
@@ -869,8 +866,6 @@ class FastBarcodeScannerHostApi {
     ;
   }
 
-  /// Encode a buffered camera frame to a JPEG file and return its path, or
-  /// null when the frame is no longer buffered
   Future<String?> encodeFrame(int frameId) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.fast_barcode_scanner_platform_interface.FastBarcodeScannerHostApi.encodeFrame$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(

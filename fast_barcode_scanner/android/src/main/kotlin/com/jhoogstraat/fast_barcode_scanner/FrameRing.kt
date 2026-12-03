@@ -1,13 +1,5 @@
 package com.jhoogstraat.fast_barcode_scanner
 
-/**
- * Last [capacity] frames that yielded codes, keyed by frame id.
- *
- * A frame whose code set equals the newest slot's replaces that slot and keeps its id,
- * so one label held in view does not fill the ring. Only within [OVERWRITE_WINDOW_MS] of
- * the slot's creation, so the slot keeps showing the moment the codes appeared, not
- * whatever the camera points at later while the same code stays decodable at the edge.
- */
 class FrameRing<T>(
     private val capacity: Int,
     private val nowMs: () -> Long = { System.nanoTime() / 1_000_000 },
@@ -21,10 +13,8 @@ class FrameRing<T>(
 
     private val slots = ArrayDeque<Slot<T>>()
 
-    // Never reset, so an id handed out before clear() cannot match a later frame.
     private var nextId = 1L
 
-    /** Changes on every [clear]; a copy taken before a clear passes the old value to [put]. */
     @get:Synchronized
     var generation = 0L
         private set
@@ -45,7 +35,6 @@ class FrameRing<T>(
         return slot.id
     }
 
-    /** Stores [frame] only when no [clear] happened since [generation] was read. */
     @Synchronized
     fun put(codeValues: Set<String>, frame: T, generation: Long): Long? =
         if (generation == this.generation) put(codeValues, frame) else null

@@ -360,7 +360,6 @@ data class BarcodeData (
   val value: String,
   val valueType: BarcodeValueType? = null,
   val cornerPoints: List<PointData?>? = null,
-  /** Id of the camera frame the code was read from; see encodeFrame */
   val frameId: Long? = null
 )
  {
@@ -476,9 +475,7 @@ data class ScannerConfiguration (
   val position: CameraPosition,
   val apiMode: IOSApiMode? = null,
   val confidence: Double? = null,
-  /** Keep caching one image per scanned code, next to the frame ring buffer */
   val legacyImageCache: Boolean? = null,
-  /** Buffer recent frames so codes carry a frame id for encodeFrame; null means off */
   val frameRing: Boolean? = null
 )
  {
@@ -793,10 +790,6 @@ interface FastBarcodeScannerHostApi {
   fun retrieveCachedImage(code: String, callback: (Result<String?>) -> Unit)
   /** Clear all cached images */
   fun clearCachedImage(callback: (Result<Unit>) -> Unit)
-  /**
-   * Encode a buffered camera frame to a JPEG file and return its path, or
-   * null when the frame is no longer buffered
-   */
   fun encodeFrame(frameId: Long, callback: (Result<String?>) -> Unit)
 
   companion object {

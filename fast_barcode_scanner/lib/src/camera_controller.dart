@@ -115,10 +115,6 @@ abstract class CameraController {
 
   Future<String?> retrieveCachedImage(String code);
 
-  /// Encodes the buffered camera frame a code was read from, see
-  /// [BarcodeData.frameId]. Null when the frame is no longer buffered.
-  ///
-  /// Platform errors are rethrown and leave [state] and [events] unchanged.
   Future<String?> encodeFrame(int frameId);
 
   Future<void> clearCachedImage();
@@ -417,7 +413,6 @@ class _CameraController implements CameraController {
 
   @override
   Future<String?> encodeFrame(int frameId) async {
-    // A failed optional photo must not swap the live preview for the error view.
     final reported = await _platform.encodeFrame(frameId: frameId);
     return reported == null ? null : _localPath(reported);
   }

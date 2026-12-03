@@ -103,6 +103,7 @@ class Camera(
                                         activity.applicationContext
                                     )
                             }
+                            if (isDisposed) return@launch
                             listener(codes, frameId)
                         } finally {
                             imageProxy.close()
@@ -123,10 +124,8 @@ class Camera(
 
     private suspend fun keepFrame(codes: List<Barcode>, imageProxy: ImageProxy): Long? {
         if (scannerConfiguration.frameRing != true) return null
-        // Dispose may clear the ring while the copy runs; the generation check drops that frame.
         val generation = frameRing.generation
         val frame = withContext(Dispatchers.Default) {
-            // An odd plane layout or a closed image must cost this frame only, not crash the app.
             runCatching { Nv21Frame.copyOf(imageProxy) }
                 .onFailure { Log.w(TAG, "Frame dropped: copy failed", it) }
                 .getOrNull()
@@ -186,6 +185,10 @@ class Camera(
 
         val loadingCompleter = TaskCompletionSource<PreviewConfiguration>()
         cameraProviderFuture.addListener({
+            if (isDisposed) {
+                loadingCompleter.setException(ScannerException.NotInitialized())
+                return@addListener
+            }
             cameraProvider = cameraProviderFuture.get()
             isInitialized = true
             bindCameraUseCases()
@@ -257,7 +260,7 @@ class Camera(
     }
 
     fun stopCamera() {
-        if (!isRunning || !isInitialized) {
+        if (!isInitialized || !isRunning) {
             return
         }
 

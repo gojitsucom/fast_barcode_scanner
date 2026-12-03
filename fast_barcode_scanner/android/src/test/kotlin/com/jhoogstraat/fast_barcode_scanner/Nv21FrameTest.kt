@@ -13,7 +13,6 @@ class Nv21FrameTest {
     @Test
     fun `frame within bound copies every pixel as NV21`() {
         val y = plane(1, 2, 3, 4, rowStride = 2, pixelStride = 1)
-        // Interleaved chroma: U and V share one buffer at offsets 0 and 1.
         val u = plane(20, 10, rowStride = 2, pixelStride = 2)
         val v = plane(10, rowStride = 2, pixelStride = 2)
 
@@ -46,7 +45,6 @@ class Nv21FrameTest {
         val chromaHeight = (height + 1) / 2
         val lumaRowStride = 16
         val chromaRowStride = 16
-        // Real planes end at their last sample, so the last row is shorter than rowStride.
         val luma = ByteArray((height - 1) * lumaRowStride + width) { (it * 7).toByte() }
         val chroma = ByteArray((chromaHeight - 1) * chromaRowStride + chromaWidth * 2) {
             (it * 3 + 1).toByte()

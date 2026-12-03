@@ -22,9 +22,6 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
     private let ringGeneration: Int64
     private lazy var ciContext = CIContext()
 
-    /// The frame Vision is reading right now. `perform` calls the completion handler before it
-    /// returns, so the handler keeps the pixels of the buffer its codes came from, and renders
-    /// them only when codes were found.
     private var detectingFrame: CIImage?
 
     private static let maxFrameLongEdge: CGFloat = 1280
@@ -91,7 +88,6 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
         self.errorHandler = errorHandler
         self.cornerPointConverter = cornerPointConverter
         self.confidence = confidence
-        // Nil turns the legacy per-code image cache off, which also skips its full-size copy per frame.
         self.onCacheImage = onCacheImage ?? { _, _ in }
         self.cachesLegacyImage = onCacheImage != nil
         self.frameRing = frameRing

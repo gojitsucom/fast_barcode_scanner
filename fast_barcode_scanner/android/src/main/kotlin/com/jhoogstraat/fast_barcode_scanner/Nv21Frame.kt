@@ -12,7 +12,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.util.UUID
 
-/** A camera frame copied out of its [ImageProxy], so the proxy can be closed at once. */
 class Nv21Frame(
     val data: ByteArray,
     val width: Int,
@@ -30,7 +29,6 @@ class Nv21Frame(
     }
 
     private fun rotateJpeg(jpeg: ByteArray, quality: Int): ByteArray {
-        // Decode returns null under memory pressure; unrotated photo beats no photo.
         val source = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: return jpeg
         val matrix = Matrix().apply { postRotate(rotationDegrees.toFloat()) }
         val rotated = Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
@@ -55,15 +53,9 @@ class Nv21Frame(
 }
 
 class YuvPlane(buffer: ByteBuffer, val rowStride: Int, val pixelStride: Int) {
-    // Own position, so bulk reads leave the image's buffer as other readers expect it.
     private val buffer = buffer.duplicate()
     private var rowBytes = ByteArray(0)
 
-    /**
-     * Writes [count] samples of source [row], one every [step] columns, into [dst] from
-     * [dstOffset], [dstStride] apart. Reads the row in one bulk get: a per-sample
-     * `ByteBuffer.get` is far slower and holds the camera's image longer.
-     */
     fun readRow(row: Int, step: Int, count: Int, dst: ByteArray, dstOffset: Int, dstStride: Int) {
         if (count <= 0) return
         val sampleStride = step * pixelStride
@@ -72,7 +64,6 @@ class YuvPlane(buffer: ByteBuffer, val rowStride: Int, val pixelStride: Int) {
             buffer.get(dst, dstOffset, count)
             return
         }
-        // Ends at the last sample read: a plane's last row is often shorter than rowStride.
         val span = (count - 1) * sampleStride + 1
         if (rowBytes.size < span) rowBytes = ByteArray(span)
         buffer.get(rowBytes, 0, span)
@@ -84,7 +75,6 @@ class YuvPlane(buffer: ByteBuffer, val rowStride: Int, val pixelStride: Int) {
     }
 }
 
-/** Subsamples by a whole step so the long edge fits [maxLongEdge]; keeps even sizes for NV21. */
 fun yuv420ToNv21(
     width: Int,
     height: Int,

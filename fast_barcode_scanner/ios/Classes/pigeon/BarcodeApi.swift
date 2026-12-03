@@ -295,7 +295,6 @@ struct BarcodeData: Hashable {
   var value: String
   var valueType: BarcodeValueType? = nil
   var cornerPoints: [PointData?]? = nil
-  /// Id of the camera frame the code was read from; see encodeFrame
   var frameId: Int64? = nil
 
 
@@ -410,9 +409,7 @@ struct ScannerConfiguration: Hashable {
   var position: CameraPosition
   var apiMode: IOSApiMode? = nil
   var confidence: Double? = nil
-  /// Keep caching one image per scanned code, next to the frame ring buffer
   var legacyImageCache: Bool? = nil
-  /// Buffer recent frames so codes carry a frame id for encodeFrame; null means off
   var frameRing: Bool? = nil
 
 
@@ -721,8 +718,6 @@ protocol FastBarcodeScannerHostApi {
   func retrieveCachedImage(code: String, completion: @escaping (Result<String?, Error>) -> Void)
   /// Clear all cached images
   func clearCachedImage(completion: @escaping (Result<Void, Error>) -> Void)
-  /// Encode a buffered camera frame to a JPEG file and return its path, or
-  /// null when the frame is no longer buffered
   func encodeFrame(frameId: Int64, completion: @escaping (Result<String?, Error>) -> Void)
 }
 
@@ -916,8 +911,6 @@ class FastBarcodeScannerHostApiSetup {
     } else {
       clearCachedImageChannel.setMessageHandler(nil)
     }
-    /// Encode a buffered camera frame to a JPEG file and return its path, or
-    /// null when the frame is no longer buffered
     let encodeFrameChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.fast_barcode_scanner_platform_interface.FastBarcodeScannerHostApi.encodeFrame\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       encodeFrameChannel.setMessageHandler { message, reply in

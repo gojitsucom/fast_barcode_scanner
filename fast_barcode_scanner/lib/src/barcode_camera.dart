@@ -47,8 +47,6 @@ class BarcodeCamera extends StatefulWidget {
   final IOSApiMode? apiMode;
   final bool legacyImageCache;
 
-  /// Buffers recent frames so each [BarcodeData.frameId] can be passed to
-  /// [CameraController.encodeFrame].
   final bool frameRing;
   final OnDetectionHandler? onScan;
   final List<Widget> children;
