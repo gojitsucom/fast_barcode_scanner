@@ -185,6 +185,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
         } finally {
             released.flutterTextureEntry.release()
             activityBinding?.removeRequestPermissionsResultListener(released)
+            frameRing.clear()
         }
     }
 
