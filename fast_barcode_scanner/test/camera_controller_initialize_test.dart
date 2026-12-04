@@ -105,6 +105,34 @@ void main() {
       expect(controller.events.value, ScannerEvent.uninitialized);
       expect(controller.state.error, isNull);
     });
+
+    test('an initialize that succeeds after dispose stays uninitialized',
+        () async {
+      final pending = Completer<PreviewConfiguration>();
+      fakePlatform.pendingInit = pending;
+      final initializing = controller.initialize(
+        types: const [BarcodeType.qr],
+        resolution: Resolution.hd720,
+        framerate: Framerate.fps30,
+        position: CameraPosition.back,
+        detectionMode: DetectionMode.continuous,
+      );
+
+      await controller.dispose();
+      pending.complete(PreviewConfiguration(
+        textureId: 0,
+        targetRotation: 0,
+        height: 1280,
+        width: 720,
+        analysisWidth: 720,
+        analysisHeight: 1280,
+      ));
+
+      await initializing;
+      expect(controller.events.value, ScannerEvent.uninitialized);
+      expect(controller.state.isInitialized, isFalse);
+      expect(controller.state.error, isNull);
+    });
   });
 
   group('BarcodeCamera', () {
