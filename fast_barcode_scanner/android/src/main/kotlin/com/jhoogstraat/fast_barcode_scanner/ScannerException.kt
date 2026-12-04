@@ -4,6 +4,7 @@ import com.jhoogstraat.fast_barcode_scanner.pigeon.Framerate
 import com.jhoogstraat.fast_barcode_scanner.pigeon.Resolution
 import com.jhoogstraat.fast_barcode_scanner.pigeon.ScannerConfiguration
 import com.jhoogstraat.fast_barcode_scanner.pigeon.FlutterError
+import android.util.Log
 import java.io.IOException
 
 fun Exception.asFlutterResult(callback: (Result<Unit>) -> Unit) {
@@ -13,6 +14,9 @@ fun Exception.asFlutterResult(callback: (Result<Unit>) -> Unit) {
         callback(Result.failure(ScannerException.Unknown(this).toFlutterError()))
     }
 }
+
+fun Exception.toFlutterError(): FlutterError =
+    (this as? ScannerException ?: ScannerException.Unknown(this)).toFlutterError()
 
 sealed class ScannerException : Exception() {
     class NotInitialized : ScannerException()
@@ -93,7 +97,7 @@ sealed class ScannerException : Exception() {
             is Unknown -> FlutterError(
                 "UNKNOWN",
                 "Unknown error occurred",
-                error.localizedMessage
+                Log.getStackTraceString(error)
             )
         }
     }

@@ -11,6 +11,12 @@
   - `CameraController.encodeFrame` is a new abstract member; classes that implement `CameraController` must add it.
   - `BarcodeData ==` and `hashCode` also compare `frameId`.
 
+## 3.2.4
+- Android: fix the fatal `IllegalArgumentException` "No available camera can be found" when the scanner opens (MOB-4120). The camera bind ran in a CameraX listener on the main looper with no try/catch. It now checks that a camera matches the selector first. A missing camera fails `initialize` with code `NO_INPUT_DEVICE`. Any other load error fails `initialize` with code `UNKNOWN` instead of crashing. Its details carry the exception's stack trace.
+- Android: `initialize`, `start` and `changeConfiguration` failures now reach Dart with the `ScannerException` codes, such as `UNAUTHORIZED`, `NO_INPUT_DEVICE`, `NOT_INITIALIZED`, `NO_ACTIVITY` and `UNKNOWN`. They used to carry the Kotlin class name as the code: `Unauthorized` is now `UNAUTHORIZED`.
+- Android: a failed `initialize` releases its camera, so a retry builds a new camera from the retry's configuration instead of reusing the failed one. Releasing a camera now also shuts down its analysis thread and closes its ML Kit scanner.
+- Android: `dispose()` during `initialize` now fails that `initialize` with `NOT_INITIALIZED` instead of binding a camera no plugin owns.
+
 ## 3.2.3
 - iOS: fix the `NSGenericException` crash "startRunning may not be called between calls to beginConfiguration and commitConfiguration" in `Camera.start()` (MOB-3960). Each preview view set its layer's session on the main thread. AVFoundation reconfigures the session for that, which could overlap `startRunning` on the session queue when the scanner reopened. The camera now owns one preview layer and attaches it on the session queue before the first start. Preview views only host that layer. A newer preview view takes it from an older one, and the older one takes it back once the newer one lets it go.
 - iOS: fix the `SIGTRAP` crash "Double value cannot be converted to Int because it is either infinite or NaN" when a barcode is detected (MOB-4118). Preview layer point conversion can return NaN or infinity. Barcodes now report no corners in that case instead of trapping.

@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.MediaStore
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
@@ -79,11 +80,11 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
     // FastBarcodeScannerHostApi implementation
     override fun initialize(configuration: ScannerConfiguration, callback: (Result<PreviewConfiguration>) -> Unit) {
         try {
-            if (this.camera != null) {
-                this.camera!!.requestPermissions()
-                    .continueWithTask { this.camera!!.loadCamera() }
+            this.camera?.let { existing ->
+                existing.requestPermissions()
+                    .continueWithTask { loadIfCurrent(existing) }
                     .addOnSuccessListener { callback(Result.success(it)) }
-                    .addOnFailureListener { callback(Result.failure(it)) }
+                    .addOnFailureListener { failInitialize(existing, it, callback) }
                 return
             }
 
@@ -107,12 +108,12 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
             activityBinding.addRequestPermissionsResultListener(camera)
 
             camera.requestPermissions()
-                .continueWithTask { camera.loadCamera() }
+                .continueWithTask { loadIfCurrent(camera) }
                 .addOnSuccessListener { callback(Result.success(it)) }
-                .addOnFailureListener { callback(Result.failure(it)) }
+                .addOnFailureListener { failInitialize(camera, it, callback) }
 
         } catch (e: Exception) {
-            callback(Result.failure(e))
+            callback(Result.failure(e.toFlutterError()))
         }
     }
 
@@ -122,7 +123,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
             camera.startCamera()
             callback(Result.success(Unit))
         } catch (e: Exception) {
-            callback(Result.failure(e))
+            callback(Result.failure(e.toFlutterError()))
         }
     }
 
@@ -156,18 +157,44 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
         }
     }
 
+    // dispose() can run before this continuation, and loading then binds a camera no plugin owns.
+    private fun loadIfCurrent(candidate: Camera): Task<PreviewConfiguration> {
+        if (camera !== candidate) throw ScannerException.NotInitialized()
+        return candidate.loadCamera()
+    }
+
+    // A retry must build a new Camera from its own configuration, so a failed one is released.
+    private fun failInitialize(
+        failed: Camera,
+        error: Exception,
+        callback: (Result<PreviewConfiguration>) -> Unit
+    ) {
+        // Runs on the main looper: a throw from release would kill the app.
+        if (camera === failed) {
+            runCatching { releaseCamera() }
+                .onFailure { Log.e("fast_barcode_scanner", "Failed to release camera", it) }
+        }
+        callback(Result.failure(error.toFlutterError()))
+    }
+
+    private fun releaseCamera() {
+        val released = camera ?: return
+        camera = null
+        try {
+            released.release()
+        } finally {
+            released.flutterTextureEntry.release()
+            activityBinding?.removeRequestPermissionsResultListener(released)
+        }
+    }
+
     override fun dispose(callback: (Result<Unit>) -> Unit) {
         try {
-            camera?.also {
-                it.dispose()
-                it.flutterTextureEntry.release()
-                activityBinding?.removeRequestPermissionsResultListener(it)
-            }
+            releaseCamera()
             callback(Result.success(Unit))
         } catch (e: Exception) {
             callback(Result.failure(e))
         } finally {
-            camera = null
             frameRing.clear()
         }
     }
@@ -192,7 +219,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
             val result = camera.changeConfiguration(configuration)
             callback(Result.success(result))
         } catch (e: Exception) {
-            callback(Result.failure(e))
+            callback(Result.failure(e.toFlutterError()))
         }
     }
 

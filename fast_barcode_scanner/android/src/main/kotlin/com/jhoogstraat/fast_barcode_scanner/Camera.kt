@@ -61,9 +61,9 @@ class Camera(
 
     /* State */
     private var isInitialized = false
-    private var isDisposed = false
+    private var isReleased = false
     private val isRunning: Boolean
-        get() = cameraProvider.isBound(preview)
+        get() = ::preview.isInitialized && cameraProvider.isBound(preview)
     val torchState: Boolean
         get() = camera.cameraInfo.torchState.value == TorchState.ON
 
@@ -89,10 +89,10 @@ class Camera(
                 override fun onSuccess(codes: List<Barcode>, imageProxy: ImageProxy) {
                     CoroutineScope(Dispatchers.Main).launch {
                         try {
-                            if (codes.isEmpty() || isDisposed) return@launch
+                            if (codes.isEmpty() || isReleased) return@launch
                             pauseForDetectionMode()
                             val frameId = keepFrame(codes, imageProxy)
-                            if (isDisposed) return@launch
+                            if (isReleased) return@launch
                             val code = codes.first().displayValue ?: return@launch
                             val image = imageProxy.image
                             if (scannerConfiguration.legacyImageCache != false && image != null) {
@@ -103,7 +103,7 @@ class Camera(
                                         activity.applicationContext
                                     )
                             }
-                            if (isDisposed) return@launch
+                            if (isReleased) return@launch
                             listener(codes, frameId)
                         } finally {
                             imageProxy.close()
@@ -139,11 +139,6 @@ class Camera(
         } else if (scannerConfiguration.mode == DetectionMode.PAUSE_VIDEO) {
             stopCamera()
         }
-    }
-
-    fun dispose() {
-        isDisposed = true
-        stopCamera()
     }
 
     fun requestPermissions(): Task<Unit> {
@@ -184,15 +179,18 @@ class Camera(
         val cameraProviderFuture = ProcessCameraProvider.getInstance(activity)
 
         val loadingCompleter = TaskCompletionSource<PreviewConfiguration>()
+        // Runs on the main looper: an uncaught throw here kills the app.
         cameraProviderFuture.addListener({
-            if (isDisposed) {
-                loadingCompleter.setException(ScannerException.NotInitialized())
-                return@addListener
+            try {
+                if (isReleased) throw ScannerException.NotInitialized()
+                cameraProvider = cameraProviderFuture.get()
+                isInitialized = true
+                bindCameraUseCases()
+                loadingCompleter.setResult(getPreviewConfiguration())
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to load camera", e)
+                loadingCompleter.setException(e)
             }
-            cameraProvider = cameraProviderFuture.get()
-            isInitialized = true
-            bindCameraUseCases()
-            loadingCompleter.setResult(getPreviewConfiguration())
         }, ContextCompat.getMainExecutor(activity))
 
         return loadingCompleter.task
@@ -229,7 +227,12 @@ class Camera(
         buildSelectorAndUseCases()
 
         // As required by CameraX, unbinds all use cases before trying to re-bind any of them.
+        // Also before the camera check: a session left bound here could not be stopped later.
         cameraProvider.unbindAll()
+
+        if (!cameraProvider.hasCamera(cameraSelector)) {
+            throw ScannerException.NoInputDeviceForConfig(scannerConfiguration)
+        }
 
         // Bind camera to Lifecycle
         camera = cameraProvider.bindToLifecycle(
@@ -259,7 +262,18 @@ class Camera(
         bindCameraUseCases()
     }
 
+    fun release() {
+        isReleased = true
+        try {
+            stopCamera()
+        } finally {
+            cameraExecutor.shutdown()
+            barcodeScanner.close()
+        }
+    }
+
     fun stopCamera() {
+        // isRunning reads cameraProvider, which is unset when provider loading failed.
         if (!isInitialized || !isRunning) {
             return
         }

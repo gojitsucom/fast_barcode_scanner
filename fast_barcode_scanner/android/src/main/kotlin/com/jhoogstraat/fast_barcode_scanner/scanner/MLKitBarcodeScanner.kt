@@ -38,4 +38,6 @@ class MLKitBarcodeScanner(
             imageProxy.close()
         }
     }
+
+    fun close() = scanner.close()
 }
