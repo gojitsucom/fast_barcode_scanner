@@ -6,6 +6,8 @@
 - With `frameRing: true`, Android and iOS (Vision) keep the last 16 frames that yielded codes in memory, downscaled to a long edge of at most 1280 px. A frame with the same codes as the newest one replaces it only within 500 ms of that frame, then takes a new id. `encodeFrame` writes the frame as JPEG (quality 85) and returns its path, or null once the frame has left the ring. The iOS AVFoundation path reports no `frameId`.
 - `encodeFrame` rethrows platform errors without putting the scanner into its error state.
 - Android: a frame whose copy fails is dropped and logged instead of crashing the app.
+- `BarcodeCamera` closed before its `initialize` settles no longer throws an uncaught "This widget has been unmounted" error.
+- An `initialize` that fails or completes after `dispose()` started no longer sets the controller's error or state; `events` stays `uninitialized`.
 - Source-breaking for custom implementations and fakes:
   - `FastBarcodeScannerPlatform.init` gained the named parameters `legacyImageCache` and `frameRing`; overrides must declare both.
   - `CameraController.encodeFrame` is a new abstract member; classes that implement `CameraController` must add it.

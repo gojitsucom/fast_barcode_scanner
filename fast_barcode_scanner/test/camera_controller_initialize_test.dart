@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:fast_barcode_scanner/fast_barcode_scanner.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakePlatform extends FastBarcodeScannerPlatform {
   bool? legacyImageCache;
   bool? frameRing;
+  Completer<PreviewConfiguration>? pendingInit;
 
   @override
   Future<PreviewConfiguration> init(
@@ -18,6 +22,8 @@ class _FakePlatform extends FastBarcodeScannerPlatform {
   }) async {
     this.legacyImageCache = legacyImageCache;
     this.frameRing = frameRing;
+    final pending = pendingInit;
+    if (pending != null) return pending.future;
     return PreviewConfiguration(
       textureId: 0,
       targetRotation: 0,
@@ -43,7 +49,10 @@ void main() {
   FastBarcodeScannerPlatform.instance = fakePlatform;
   final controller = CameraController();
 
-  tearDown(() => controller.dispose());
+  tearDown(() {
+    fakePlatform.pendingInit = null;
+    return controller.dispose();
+  });
 
   group('initialize', () {
     test('defaults to legacy image cache on and frame ring off', () async {
@@ -74,6 +83,77 @@ void main() {
       expect(fakePlatform.legacyImageCache, isFalse);
       expect(fakePlatform.frameRing, isTrue);
       expect(controller.state.scannerConfig?.frameRing, isTrue);
+    });
+  });
+
+  group('dispose during initialize', () {
+    test('a failed initialize leaves the disposed state alone', () async {
+      final pending = Completer<PreviewConfiguration>();
+      fakePlatform.pendingInit = pending;
+      final initializing = controller.initialize(
+        types: const [BarcodeType.qr],
+        resolution: Resolution.hd720,
+        framerate: Framerate.fps30,
+        position: CameraPosition.back,
+        detectionMode: DetectionMode.continuous,
+      );
+
+      await controller.dispose();
+      pending.completeError(Exception('native NotInitialized'));
+
+      await expectLater(initializing, throwsException);
+      expect(controller.events.value, ScannerEvent.uninitialized);
+      expect(controller.state.error, isNull);
+    });
+  });
+
+  group('BarcodeCamera', () {
+    testWidgets('keeps legacy image cache on and frame ring off by default',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: BarcodeCamera(types: [BarcodeType.qr])),
+      );
+      await tester.pump();
+
+      expect(fakePlatform.legacyImageCache, isTrue);
+      expect(fakePlatform.frameRing, isFalse);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+    });
+
+    testWidgets('forwards frameRing and legacyImageCache', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: BarcodeCamera(
+            types: [BarcodeType.qr],
+            frameRing: true,
+            legacyImageCache: false,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(fakePlatform.legacyImageCache, isFalse);
+      expect(fakePlatform.frameRing, isTrue);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+    });
+
+    testWidgets('unmounted before initialize settles throws nothing',
+        (tester) async {
+      final pending = Completer<PreviewConfiguration>();
+      fakePlatform.pendingInit = pending;
+      await tester.pumpWidget(
+        const MaterialApp(home: BarcodeCamera(types: [BarcodeType.qr])),
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      pending.completeError(Exception('native NotInitialized'));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
     });
   });
 }

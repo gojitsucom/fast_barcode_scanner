@@ -159,6 +159,8 @@ class _CameraController implements CameraController {
   /// Used to prevent command-spamming.
   bool _configuring = false;
 
+  int _disposeGeneration = 0;
+
   /// User-defined handler, called when a barcode is detected
   OnDetectionHandler? _onScan;
 
@@ -184,8 +186,9 @@ class _CameraController implements CameraController {
     bool frameRing = false,
     OnDetectionHandler? onScan,
   }) async {
+    final generation = _disposeGeneration;
     try {
-      state._previewConfig = await _platform.init(
+      final previewConfig = await _platform.init(
         types,
         resolution,
         framerate,
@@ -195,6 +198,8 @@ class _CameraController implements CameraController {
         legacyImageCache: legacyImageCache,
         frameRing: frameRing,
       );
+      if (generation != _disposeGeneration) return;
+      state._previewConfig = previewConfig;
 
       _onScan = _buildScanHandler(onScan);
       _scanSilencerSubscription =
@@ -225,8 +230,10 @@ class _CameraController implements CameraController {
 
       events.value = ScannerEvent.resumed;
     } catch (error) {
-      state._error = error;
-      events.value = ScannerEvent.error;
+      if (generation == _disposeGeneration) {
+        state._error = error;
+        events.value = ScannerEvent.error;
+      }
       rethrow;
     }
   }
@@ -261,6 +268,7 @@ class _CameraController implements CameraController {
 
   @override
   Future<void> dispose() async {
+    _disposeGeneration++;
     _platform.setOnErrorHandler(null);
     try {
       await _platform.dispose();

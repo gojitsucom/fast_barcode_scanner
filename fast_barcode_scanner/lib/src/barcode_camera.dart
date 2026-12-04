@@ -175,7 +175,7 @@ class BarcodeCameraState extends State<BarcodeCamera> {
   }
 
   void _safeSetState(VoidCallback fn) {
-    if (context.mounted) {
+    if (mounted) {
       setState(fn);
     }
   }
