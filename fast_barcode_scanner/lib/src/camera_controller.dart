@@ -407,25 +407,13 @@ class _CameraController implements CameraController {
 
   @override
   Future<List<BarcodeData>?> scanImage(ImageSourceData source) async {
-    try {
-      return await _platform.scanImage(source);
-    } catch (error) {
-      state._error = error;
-      events.value = ScannerEvent.error;
-      rethrow;
-    }
+    return await _platform.scanImage(source);
   }
 
   @override
   Future<String?> retrieveCachedImage(String code) async {
-    try {
-      final reported = await _platform.retrieveCachedImage(code: code);
-      return reported == null ? null : _localPath(reported);
-    } catch (error) {
-      state._error = error;
-      events.value = ScannerEvent.error;
-      rethrow;
-    }
+    final reported = await _platform.retrieveCachedImage(code: code);
+    return reported == null ? null : _localPath(reported);
   }
 
   @override

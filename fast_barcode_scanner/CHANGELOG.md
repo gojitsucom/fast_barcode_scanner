@@ -5,6 +5,7 @@
 - `frameRing`, `frameRingCapacity` and `legacyImageCache` apply only when `initialize` creates the camera. A repeated `initialize` without `dispose()` that succeeds keeps the values the camera was created with, like the iOS `apiMode`. Call `dispose()` before changing them. On Android a failed `initialize` releases the camera and clears the frame ring, so the next `initialize` applies its own values.
 - With `frameRing: true`, Android and iOS (Vision) keep the last `frameRingCapacity` frames (default 16, at least 1) that yielded codes in memory, downscaled to a long edge of at most 1280 px. A frame with the same codes as the newest one replaces it only within 500 ms of that frame, then takes a new id. `encodeFrame` writes the frame as JPEG (quality 85) and returns its path, or null once the frame has left the ring. The iOS AVFoundation path reports no `frameId`.
 - `encodeFrame` rethrows platform errors without putting the scanner into its error state.
+- `scanImage` and `retrieveCachedImage` rethrow platform errors without putting the scanner into its error state, so a failure no longer swaps the live preview for the error widget.
 - Android: a frame whose copy fails is dropped and logged instead of crashing the app.
 - `BarcodeCamera` closed before its `initialize` settles no longer throws an uncaught "This widget has been unmounted" error.
 - `BarcodeCamera(dispose: false)` unmounted while `initialize` is pending pauses the camera once it settles, and a failed pause no longer throws an uncaught error.
