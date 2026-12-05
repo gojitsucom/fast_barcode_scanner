@@ -98,12 +98,15 @@ class BarcodeData {
     required this.value,
     this.valueType,
     this.cornerPoints,
+    this.frameId,
   });
 
   final BarcodeType type;
   final String value;
   final BarcodeValueType? valueType;
   final List<PointData?>? cornerPoints;
+
+  final int? frameId;
 }
 
 /// Configuration for camera preview
@@ -135,6 +138,9 @@ class ScannerConfiguration {
     required this.position,
     this.apiMode,
     this.confidence,
+    this.legacyImageCache,
+    this.frameRing,
+    this.frameRingCapacity,
   });
 
   final List<BarcodeType?> types;
@@ -144,6 +150,12 @@ class ScannerConfiguration {
   final CameraPosition position;
   final IOSApiMode? apiMode;
   final double? confidence;
+
+  final bool? legacyImageCache;
+
+  final bool? frameRing;
+
+  final int? frameRingCapacity;
 }
 
 /// Configuration for updating scanner settings
@@ -222,6 +234,9 @@ abstract class FastBarcodeScannerHostApi {
   /// Clear all cached images
   @async
   void clearCachedImage();
+
+  @async
+  String? encodeFrame(int frameId);
 }
 
 /// Flutter API for communication from native platforms to Dart

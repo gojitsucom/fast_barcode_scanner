@@ -9,6 +9,9 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
     var camera: Camera?
     var picker: ImagePicker?
     var flutterApi: FastBarcodeScannerFlutterApi?
+    private static let defaultFrameRingCapacity = 16
+    private let frameRing = FrameRing<CGImage>(capacity: defaultFrameRingCapacity)
+    private let frameEncodeQueue = DispatchQueue(label: "fast_barcode_scanner.frame_encode", qos: .userInitiated)
 
     init(factory: PreviewViewFactory) {
         self.factory = factory
@@ -115,6 +118,28 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
         }
     }
 
+    func encodeFrame(frameId: Int64, completion: @escaping (Result<String?, Error>) -> Void) {
+        guard let frame = frameRing.get(frameId) else {
+            completion(.success(nil))
+            return
+        }
+        frameEncodeQueue.async {
+            let result = Result<String?, Error> { try Self.writeJpeg(frame) }
+            DispatchQueue.main.async { completion(result) }
+        }
+    }
+
+    private static func writeJpeg(_ frame: CGImage) throws -> String {
+        guard let jpeg = UIImage(cgImage: frame, scale: 1, orientation: .right).jpegData(compressionQuality: 0.85) else {
+            throw ScannerError.unknown("Frame JPEG encoding failed")
+        }
+        let directory = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("missort_frames")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appendingPathComponent(UUID().uuidString + ".jpeg")
+        try jpeg.write(to: file)
+        return file.path
+    }
+
     func clearCachedImage(completion: @escaping (Result<Void, Error>) -> Void) {
         do {
             try clearCachedImageInternal()
@@ -137,11 +162,20 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
             return camera.previewConfiguration.toPigeonPreviewConfiguration()
         }
 
+        let frameRingCapacity = configuration.frameRingCapacity.map(Int.init) ?? Self.defaultFrameRingCapacity
+        guard frameRingCapacity >= 1 else {
+            throw ScannerError.invalidArguments(configuration.frameRingCapacity)
+        }
+        frameRing.resize(capacity: frameRingCapacity)
+
+        let cachesLegacyImage = configuration.legacyImageCache != false
+        let legacyImageCacher: ((String, UIImage) -> Void)? = cachesLegacyImage ? onCacheImage : nil
+
         let scanner: BarcodeScanner
         if configuration.apiMode == .avFoundation {
             scanner = AVFoundationBarcodeScanner(barcodeObjectLayerConverter: { [weak self] barcodes in
                 self?.camera?.previewLayer.transformedMetadataObject(for: barcodes) as? AVMetadataMachineReadableCodeObject
-            }, onCacheImage: onCacheImage) { [weak self] barcodes in
+            }, onCacheImage: legacyImageCacher ?? { _, _ in }) { [weak self] barcodes in
                 // Convert to Pigeon barcodes and send via FlutterApi
                 guard let self = self, let flutterApi = self.flutterApi else { return }
                 if let barcodesArray = barcodes as? [Any] {
@@ -166,7 +200,7 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
                     return []
                 }
                 return [topRight, topLeft, bottomLeft, bottomRight].pointList
-            }, confidence: configuration.confidence ?? 0.6, onCacheImage: onCacheImage, resultHandler: { [weak self] barcodes in
+            }, confidence: configuration.confidence ?? 0.6, onCacheImage: legacyImageCacher, frameRing: configuration.frameRing == true ? frameRing : nil, resultHandler: { [weak self] barcodes in
                 // Convert to Pigeon barcodes and send via FlutterApi
                 guard let self = self, let flutterApi = self.flutterApi else { return }
                 if let barcodesArray = barcodes as? [Any] {
@@ -228,9 +262,10 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
     }
 
     func disposeInternal() {
-        camera?.stop()
+        camera?.dispose()
         camera = nil
         factory.camera = nil
+        frameRing.clear()
     }
 
     func startDetectorInternal() throws {

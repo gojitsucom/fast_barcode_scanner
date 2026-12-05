@@ -30,11 +30,15 @@ class BarcodeCamera extends StatefulWidget {
     this.framerate = Framerate.fps30,
     this.position = CameraPosition.back,
     this.apiMode,
+    this.legacyImageCache = true,
+    this.frameRing = false,
+    this.frameRingCapacity = 16,
     this.onScan,
     this.children = const [],
     this.dispose = true,
     ErrorCallback? onError,
-  })  : onError = onError ?? _defaultOnError,
+  })  : assert(frameRingCapacity >= 1),
+        onError = onError ?? _defaultOnError,
         super(key: key);
 
   final List<BarcodeType> types;
@@ -43,6 +47,10 @@ class BarcodeCamera extends StatefulWidget {
   final DetectionMode mode;
   final CameraPosition position;
   final IOSApiMode? apiMode;
+  final bool legacyImageCache;
+
+  final bool frameRing;
+  final int frameRingCapacity;
   final OnDetectionHandler? onScan;
   final List<Widget> children;
   final ErrorCallback onError;
@@ -55,6 +63,7 @@ class BarcodeCamera extends StatefulWidget {
 class BarcodeCameraState extends State<BarcodeCamera> {
   var _opacity = 0.0;
   var showingError = false;
+  Future<void> _configuration = Future.value();
 
   final cameraController = CameraController();
 
@@ -78,8 +87,12 @@ class BarcodeCameraState extends State<BarcodeCamera> {
             detectionMode: widget.mode,
             onScan: onScan,
             apiMode: widget.apiMode,
+            legacyImageCache: widget.legacyImageCache,
+            frameRing: widget.frameRing,
+            frameRingCapacity: widget.frameRingCapacity,
           );
 
+    _configuration = configurationFuture;
     configurationFuture
         .whenComplete(() => _safeSetState(() => _opacity = 1.0))
         .onError((error, stackTrace) => _safeSetState(() => showingError = true));
@@ -107,7 +120,9 @@ class BarcodeCameraState extends State<BarcodeCamera> {
     if (widget.dispose) {
       cameraController.dispose();
     } else {
-      cameraController.pauseCamera();
+      _configuration
+          .then((_) => cameraController.pauseCamera())
+          .catchError((Object _) {});
     }
 
     cameraController.events.removeListener(onScannerEvent);
@@ -168,7 +183,7 @@ class BarcodeCameraState extends State<BarcodeCamera> {
   }
 
   void _safeSetState(VoidCallback fn) {
-    if (context.mounted) {
+    if (mounted) {
       setState(fn);
     }
   }

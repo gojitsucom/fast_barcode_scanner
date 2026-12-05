@@ -6,11 +6,21 @@ import 'package:flutter_test/flutter_test.dart';
 class _FakePlatform extends FastBarcodeScannerPlatform {
   String? reportedPath;
   String? askedFor;
+  Object? error;
 
   @override
   Future<String?> retrieveCachedImage({required String code}) async {
     askedFor = code;
+    final failure = error;
+    if (failure != null) throw failure;
     return reportedPath;
+  }
+
+  @override
+  Future<List<BarcodeData>?> scanImage(ImageSourceData source) async {
+    final failure = error;
+    if (failure != null) throw failure;
+    return const [];
   }
 }
 
@@ -25,6 +35,33 @@ void main() {
   setUp(() {
     fakePlatform.reportedPath = null;
     fakePlatform.askedFor = null;
+    fakePlatform.error = null;
+  });
+
+  group('failures outside camera session', () {
+    test('retrieveCachedImage rethrows and leaves scanner state alone',
+        () async {
+      fakePlatform.error = Exception('io');
+      final eventBefore = controller.events.value;
+
+      await expectLater(controller.retrieveCachedImage('x'), throwsException);
+
+      expect(controller.events.value, eventBefore);
+      expect(controller.state.error, isNull);
+    });
+
+    test('scanImage rethrows and leaves scanner state alone', () async {
+      fakePlatform.error = Exception('io');
+      final eventBefore = controller.events.value;
+
+      await expectLater(
+        controller.scanImage(ImageSourceData(useImagePicker: true)),
+        throwsException,
+      );
+
+      expect(controller.events.value, eventBefore);
+      expect(controller.state.error, isNull);
+    });
   });
 
   group('retrieveCachedImage', () {

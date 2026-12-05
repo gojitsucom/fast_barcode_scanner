@@ -3,6 +3,8 @@ import AVFoundation
 protocol BarcodeScanner {
     typealias ResultHandler = (Any?) -> Void
 
+    var resultHandler: ResultHandler { get set }
+
     var session: AVCaptureSession? { get set }
 
     var symbologies: [String] { get set }
