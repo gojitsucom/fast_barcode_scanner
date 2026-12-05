@@ -9,6 +9,8 @@ class _FakePlatform extends FastBarcodeScannerPlatform {
   bool? frameRing;
   int? frameRingCapacity;
   Completer<PreviewConfiguration>? pendingInit;
+  int stopCount = 0;
+  Object? stopError;
 
   @override
   Future<PreviewConfiguration> init(
@@ -38,6 +40,13 @@ class _FakePlatform extends FastBarcodeScannerPlatform {
   }
 
   @override
+  Future<void> stop() async {
+    stopCount++;
+    final error = stopError;
+    if (error != null) throw error;
+  }
+
+  @override
   Future<void> dispose() async {}
 
   @override
@@ -54,6 +63,8 @@ void main() {
 
   tearDown(() {
     fakePlatform.pendingInit = null;
+    fakePlatform.stopCount = 0;
+    fakePlatform.stopError = null;
     return controller.dispose();
   });
 
@@ -204,6 +215,67 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
+    });
+
+    testWidgets('dispose: false pauses once pending initialize succeeds',
+        (tester) async {
+      final pending = Completer<PreviewConfiguration>();
+      fakePlatform.pendingInit = pending;
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: BarcodeCamera(types: [BarcodeType.qr], dispose: false),
+        ),
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      expect(fakePlatform.stopCount, 0);
+      pending.complete(PreviewConfiguration(
+        textureId: 0,
+        targetRotation: 0,
+        height: 1280,
+        width: 720,
+        analysisWidth: 720,
+        analysisHeight: 1280,
+      ));
+      await tester.pump();
+
+      expect(fakePlatform.stopCount, 1);
+      expect(controller.events.value, ScannerEvent.paused);
+      await controller.dispose();
+    });
+
+    testWidgets('dispose: false after failed initialize throws nothing',
+        (tester) async {
+      final pending = Completer<PreviewConfiguration>();
+      fakePlatform.pendingInit = pending;
+      fakePlatform.stopError = Exception('NOT_INITIALIZED');
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: BarcodeCamera(types: [BarcodeType.qr], dispose: false),
+        ),
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      pending.completeError(Exception('native NotInitialized'));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('dispose: false pause failure throws nothing', (tester) async {
+      fakePlatform.stopError = Exception('NOT_INITIALIZED');
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: BarcodeCamera(types: [BarcodeType.qr], dispose: false),
+        ),
+      );
+      await tester.pump();
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      await controller.dispose();
     });
 
     testWidgets('unmounted before initialize settles throws nothing',

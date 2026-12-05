@@ -63,6 +63,7 @@ class BarcodeCamera extends StatefulWidget {
 class BarcodeCameraState extends State<BarcodeCamera> {
   var _opacity = 0.0;
   var showingError = false;
+  Future<void> _configuration = Future.value();
 
   final cameraController = CameraController();
 
@@ -91,6 +92,7 @@ class BarcodeCameraState extends State<BarcodeCamera> {
             frameRingCapacity: widget.frameRingCapacity,
           );
 
+    _configuration = configurationFuture;
     configurationFuture
         .whenComplete(() => _safeSetState(() => _opacity = 1.0))
         .onError((error, stackTrace) => _safeSetState(() => showingError = true));
@@ -118,7 +120,9 @@ class BarcodeCameraState extends State<BarcodeCamera> {
     if (widget.dispose) {
       cameraController.dispose();
     } else {
-      cameraController.pauseCamera();
+      _configuration
+          .then((_) => cameraController.pauseCamera())
+          .catchError((Object _) {});
     }
 
     cameraController.events.removeListener(onScannerEvent);
