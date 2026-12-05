@@ -104,6 +104,22 @@ void main() {
     });
   });
 
+  group('repeated initialize', () {
+    testWidgets('leaves no periodic timer after dispose', (tester) async {
+      Future<void> initialize() => controller.initialize(
+            types: const [BarcodeType.qr],
+            resolution: Resolution.hd720,
+            framerate: Framerate.fps30,
+            position: CameraPosition.back,
+            detectionMode: DetectionMode.continuous,
+          );
+
+      await initialize();
+      await initialize();
+      await controller.dispose();
+    });
+  });
+
   group('dispose during initialize', () {
     test('a failed initialize leaves the disposed state alone', () async {
       final pending = Completer<PreviewConfiguration>();

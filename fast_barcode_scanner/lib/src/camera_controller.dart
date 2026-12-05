@@ -209,6 +209,7 @@ class _CameraController implements CameraController {
       state._previewConfig = previewConfig;
 
       _onScan = _buildScanHandler(onScan);
+      _scanSilencerSubscription?.cancel();
       _scanSilencerSubscription =
           Stream.periodic(scannedCodeTimeout).listen((event) {
         final scanTime = _lastScanTime;
