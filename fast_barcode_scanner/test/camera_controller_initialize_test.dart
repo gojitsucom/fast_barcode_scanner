@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 class _FakePlatform extends FastBarcodeScannerPlatform {
   bool? legacyImageCache;
   bool? frameRing;
+  int? frameRingCapacity;
   Completer<PreviewConfiguration>? pendingInit;
 
   @override
@@ -19,9 +20,11 @@ class _FakePlatform extends FastBarcodeScannerPlatform {
     IOSApiMode? apiMode,
     bool? legacyImageCache,
     bool? frameRing,
+    int? frameRingCapacity,
   }) async {
     this.legacyImageCache = legacyImageCache;
     this.frameRing = frameRing;
+    this.frameRingCapacity = frameRingCapacity;
     final pending = pendingInit;
     if (pending != null) return pending.future;
     return PreviewConfiguration(
@@ -67,6 +70,21 @@ void main() {
       expect(fakePlatform.legacyImageCache, isTrue);
       expect(fakePlatform.frameRing, isFalse);
       expect(controller.state.scannerConfig?.frameRing, isFalse);
+    });
+
+    test('rejects frameRingCapacity below 1', () async {
+      await expectLater(
+        controller.initialize(
+          types: const [BarcodeType.qr],
+          resolution: Resolution.hd720,
+          framerate: Framerate.fps30,
+          position: CameraPosition.back,
+          detectionMode: DetectionMode.continuous,
+          frameRing: true,
+          frameRingCapacity: 0,
+        ),
+        throwsArgumentError,
+      );
     });
 
     test('forwards frameRing and legacyImageCache to the platform', () async {
@@ -145,6 +163,7 @@ void main() {
 
       expect(fakePlatform.legacyImageCache, isTrue);
       expect(fakePlatform.frameRing, isFalse);
+      expect(fakePlatform.frameRingCapacity, 16);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
@@ -156,6 +175,7 @@ void main() {
           home: BarcodeCamera(
             types: [BarcodeType.qr],
             frameRing: true,
+            frameRingCapacity: 4,
             legacyImageCache: false,
           ),
         ),
@@ -164,6 +184,7 @@ void main() {
 
       expect(fakePlatform.legacyImageCache, isFalse);
       expect(fakePlatform.frameRing, isTrue);
+      expect(fakePlatform.frameRingCapacity, 4);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump();

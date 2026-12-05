@@ -363,6 +363,7 @@ class ScannerConfiguration {
     this.confidence,
     this.legacyImageCache,
     this.frameRing,
+    this.frameRingCapacity,
   });
 
   List<BarcodeType?> types;
@@ -383,6 +384,8 @@ class ScannerConfiguration {
 
   bool? frameRing;
 
+  int? frameRingCapacity;
+
   List<Object?> _toList() {
     return <Object?>[
       types,
@@ -394,6 +397,7 @@ class ScannerConfiguration {
       confidence,
       legacyImageCache,
       frameRing,
+      frameRingCapacity,
     ];
   }
 
@@ -412,6 +416,7 @@ class ScannerConfiguration {
       confidence: result[6] as double?,
       legacyImageCache: result[7] as bool?,
       frameRing: result[8] as bool?,
+      frameRingCapacity: result[9] as int?,
     );
   }
 
@@ -424,7 +429,7 @@ class ScannerConfiguration {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(types, other.types) && _deepEquals(mode, other.mode) && _deepEquals(resolution, other.resolution) && _deepEquals(framerate, other.framerate) && _deepEquals(position, other.position) && _deepEquals(apiMode, other.apiMode) && _deepEquals(confidence, other.confidence) && _deepEquals(legacyImageCache, other.legacyImageCache) && _deepEquals(frameRing, other.frameRing);
+    return _deepEquals(types, other.types) && _deepEquals(mode, other.mode) && _deepEquals(resolution, other.resolution) && _deepEquals(framerate, other.framerate) && _deepEquals(position, other.position) && _deepEquals(apiMode, other.apiMode) && _deepEquals(confidence, other.confidence) && _deepEquals(legacyImageCache, other.legacyImageCache) && _deepEquals(frameRing, other.frameRing) && _deepEquals(frameRingCapacity, other.frameRingCapacity);
   }
 
   @override

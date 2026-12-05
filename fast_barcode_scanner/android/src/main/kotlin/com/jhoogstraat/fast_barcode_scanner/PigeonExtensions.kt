@@ -85,7 +85,8 @@ fun ScannerConfiguration.copy(
     apiMode: IOSApiMode? = null,
     confidence: Double? = null,
     legacyImageCache: Boolean? = null,
-    frameRing: Boolean? = null
+    frameRing: Boolean? = null,
+    frameRingCapacity: Long? = null
 ): ScannerConfiguration {
     return ScannerConfiguration(
         types = types ?: this.types,
@@ -96,7 +97,8 @@ fun ScannerConfiguration.copy(
         apiMode = apiMode ?: this.apiMode,
         confidence = confidence ?: this.confidence,
         legacyImageCache = legacyImageCache ?: this.legacyImageCache,
-        frameRing = frameRing ?: this.frameRing
+        frameRing = frameRing ?: this.frameRing,
+        frameRingCapacity = frameRingCapacity ?: this.frameRingCapacity
     )
 }
 

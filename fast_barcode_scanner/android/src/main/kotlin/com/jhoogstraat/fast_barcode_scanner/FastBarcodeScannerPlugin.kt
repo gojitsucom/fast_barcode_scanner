@@ -93,6 +93,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
 
             // Use Pigeon configuration directly
 
+            frameRing.resize(configuration.frameRingCapacity?.toInt() ?: FRAME_RING_CAPACITY)
             val camera = Camera(
                 activityBinding.activity,
                 pluginBinding.textureRegistry.createSurfaceTexture(),

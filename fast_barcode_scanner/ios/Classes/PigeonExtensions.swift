@@ -166,7 +166,8 @@ extension ScannerConfiguration {
         apiMode: IOSApiMode? = nil,
         confidence: Double? = nil,
         legacyImageCache: Bool? = nil,
-        frameRing: Bool? = nil
+        frameRing: Bool? = nil,
+        frameRingCapacity: Int64? = nil
     ) -> ScannerConfiguration {
         return ScannerConfiguration(
             types: types ?? self.types,
@@ -177,7 +178,8 @@ extension ScannerConfiguration {
             apiMode: apiMode ?? self.apiMode,
             confidence: confidence ?? self.confidence,
             legacyImageCache: legacyImageCache ?? self.legacyImageCache,
-            frameRing: frameRing ?? self.frameRing
+            frameRing: frameRing ?? self.frameRing,
+            frameRingCapacity: frameRingCapacity ?? self.frameRingCapacity
         )
     }
 }
@@ -208,7 +210,8 @@ extension ScannerConfiguration {
             apiMode: self.apiMode,
             confidence: self.confidence,
             legacyImageCache: self.legacyImageCache,
-            frameRing: self.frameRing
+            frameRing: self.frameRing,
+            frameRingCapacity: self.frameRingCapacity
         )
     }
 

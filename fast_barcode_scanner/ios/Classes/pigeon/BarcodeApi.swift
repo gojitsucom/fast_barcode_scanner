@@ -411,6 +411,7 @@ struct ScannerConfiguration: Hashable {
   var confidence: Double? = nil
   var legacyImageCache: Bool? = nil
   var frameRing: Bool? = nil
+  var frameRingCapacity: Int64? = nil
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -424,6 +425,7 @@ struct ScannerConfiguration: Hashable {
     let confidence: Double? = nilOrValue(pigeonVar_list[6])
     let legacyImageCache: Bool? = nilOrValue(pigeonVar_list[7])
     let frameRing: Bool? = nilOrValue(pigeonVar_list[8])
+    let frameRingCapacity: Int64? = nilOrValue(pigeonVar_list[9])
 
     return ScannerConfiguration(
       types: types,
@@ -434,7 +436,8 @@ struct ScannerConfiguration: Hashable {
       apiMode: apiMode,
       confidence: confidence,
       legacyImageCache: legacyImageCache,
-      frameRing: frameRing
+      frameRing: frameRing,
+      frameRingCapacity: frameRingCapacity
     )
   }
   func toList() -> [Any?] {
@@ -448,13 +451,14 @@ struct ScannerConfiguration: Hashable {
       confidence,
       legacyImageCache,
       frameRing,
+      frameRingCapacity,
     ]
   }
   static func == (lhs: ScannerConfiguration, rhs: ScannerConfiguration) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return deepEqualsBarcodeApi(lhs.types, rhs.types) && deepEqualsBarcodeApi(lhs.mode, rhs.mode) && deepEqualsBarcodeApi(lhs.resolution, rhs.resolution) && deepEqualsBarcodeApi(lhs.framerate, rhs.framerate) && deepEqualsBarcodeApi(lhs.position, rhs.position) && deepEqualsBarcodeApi(lhs.apiMode, rhs.apiMode) && deepEqualsBarcodeApi(lhs.confidence, rhs.confidence) && deepEqualsBarcodeApi(lhs.legacyImageCache, rhs.legacyImageCache) && deepEqualsBarcodeApi(lhs.frameRing, rhs.frameRing)
+    return deepEqualsBarcodeApi(lhs.types, rhs.types) && deepEqualsBarcodeApi(lhs.mode, rhs.mode) && deepEqualsBarcodeApi(lhs.resolution, rhs.resolution) && deepEqualsBarcodeApi(lhs.framerate, rhs.framerate) && deepEqualsBarcodeApi(lhs.position, rhs.position) && deepEqualsBarcodeApi(lhs.apiMode, rhs.apiMode) && deepEqualsBarcodeApi(lhs.confidence, rhs.confidence) && deepEqualsBarcodeApi(lhs.legacyImageCache, rhs.legacyImageCache) && deepEqualsBarcodeApi(lhs.frameRing, rhs.frameRing) && deepEqualsBarcodeApi(lhs.frameRingCapacity, rhs.frameRingCapacity)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -468,6 +472,7 @@ struct ScannerConfiguration: Hashable {
     deepHashBarcodeApi(value: confidence, hasher: &hasher)
     deepHashBarcodeApi(value: legacyImageCache, hasher: &hasher)
     deepHashBarcodeApi(value: frameRing, hasher: &hasher)
+    deepHashBarcodeApi(value: frameRingCapacity, hasher: &hasher)
   }
 }
 

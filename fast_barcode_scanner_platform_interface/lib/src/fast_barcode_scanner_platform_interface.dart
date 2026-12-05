@@ -62,7 +62,10 @@ abstract class FastBarcodeScannerPlatform extends PlatformInterface {
       Framerate framerate,
       DetectionMode detectionMode,
       CameraPosition position,
-      {IOSApiMode? apiMode, bool? legacyImageCache, bool? frameRing}) {
+      {IOSApiMode? apiMode,
+      bool? legacyImageCache,
+      bool? frameRing,
+      int? frameRingCapacity}) {
     throw UnimplementedError('init() has not been implemented');
   }
 

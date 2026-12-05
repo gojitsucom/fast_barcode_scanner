@@ -33,6 +33,7 @@ class PigeonFastBarcodeScanner extends FastBarcodeScannerPlatform
     IOSApiMode? apiMode,
     bool? legacyImageCache,
     bool? frameRing,
+    int? frameRingCapacity,
   }) async {
     final configuration = ScannerConfiguration(
       types: types,
@@ -43,6 +44,7 @@ class PigeonFastBarcodeScanner extends FastBarcodeScannerPlatform
       apiMode: apiMode,
       legacyImageCache: legacyImageCache,
       frameRing: frameRing,
+      frameRingCapacity: frameRingCapacity,
     );
 
     return await _hostApi.initialize(configuration);

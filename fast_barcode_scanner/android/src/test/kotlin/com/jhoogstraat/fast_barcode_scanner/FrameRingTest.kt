@@ -99,4 +99,24 @@ class FrameRingTest {
 
         assertEquals("f1", ring.get(id!!))
     }
+
+    @Test
+    fun `resize keeps newest frames and later ids keep counting up`() {
+        val ring = FrameRing<String>(4)
+        val ids = listOf("a", "b", "c").map { ring.put(setOf(it), "f$it") }
+
+        ring.resize(2)
+        val next = ring.put(setOf("d"), "fd")
+
+        assertNull(ring.get(ids[0]))
+        assertNull(ring.get(ids[1]))
+        assertEquals("fc", ring.get(ids[2]))
+        assertEquals("fd", ring.get(next))
+        assertEquals(ids[2] + 1, next)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `resize below 1 throws`() {
+        FrameRing<String>(4).resize(0)
+    }
 }

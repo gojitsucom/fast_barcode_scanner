@@ -10,7 +10,7 @@ final class FrameRing<T> {
 
     static var overwriteWindowMs: Int64 { 500 }
 
-    private let capacity: Int
+    private var capacity: Int
     private let nowMs: () -> Int64
     private var slots: [Slot] = []
     private let lock = NSLock()
@@ -50,6 +50,15 @@ final class FrameRing<T> {
         lock.lock()
         defer { lock.unlock() }
         return slots.first { $0.id == id }?.frame
+    }
+
+    func resize(capacity: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        self.capacity = capacity
+        if slots.count > capacity {
+            slots.removeFirst(slots.count - capacity)
+        }
     }
 
     func clear() {

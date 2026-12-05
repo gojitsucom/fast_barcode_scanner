@@ -63,6 +63,7 @@ abstract class CameraController {
     IOSApiMode? apiMode,
     bool legacyImageCache = true,
     bool frameRing = false,
+    int frameRingCapacity = 16,
     OnDetectionHandler? onScan,
   });
 
@@ -184,8 +185,13 @@ class _CameraController implements CameraController {
     IOSApiMode? apiMode,
     bool legacyImageCache = true,
     bool frameRing = false,
+    int frameRingCapacity = 16,
     OnDetectionHandler? onScan,
   }) async {
+    if (frameRingCapacity < 1) {
+      throw ArgumentError.value(
+          frameRingCapacity, 'frameRingCapacity', 'must be at least 1');
+    }
     final generation = _disposeGeneration;
     try {
       final previewConfig = await _platform.init(
@@ -197,6 +203,7 @@ class _CameraController implements CameraController {
         apiMode: apiMode,
         legacyImageCache: legacyImageCache,
         frameRing: frameRing,
+        frameRingCapacity: frameRingCapacity,
       );
       if (generation != _disposeGeneration) return;
       state._previewConfig = previewConfig;
@@ -224,6 +231,7 @@ class _CameraController implements CameraController {
         apiMode: apiMode,
         legacyImageCache: legacyImageCache,
         frameRing: frameRing,
+        frameRingCapacity: frameRingCapacity,
       );
 
       state._error = null;

@@ -32,11 +32,13 @@ class BarcodeCamera extends StatefulWidget {
     this.apiMode,
     this.legacyImageCache = true,
     this.frameRing = false,
+    this.frameRingCapacity = 16,
     this.onScan,
     this.children = const [],
     this.dispose = true,
     ErrorCallback? onError,
-  })  : onError = onError ?? _defaultOnError,
+  })  : assert(frameRingCapacity >= 1),
+        onError = onError ?? _defaultOnError,
         super(key: key);
 
   final List<BarcodeType> types;
@@ -48,6 +50,7 @@ class BarcodeCamera extends StatefulWidget {
   final bool legacyImageCache;
 
   final bool frameRing;
+  final int frameRingCapacity;
   final OnDetectionHandler? onScan;
   final List<Widget> children;
   final ErrorCallback onError;
@@ -85,6 +88,7 @@ class BarcodeCameraState extends State<BarcodeCamera> {
             apiMode: widget.apiMode,
             legacyImageCache: widget.legacyImageCache,
             frameRing: widget.frameRing,
+            frameRingCapacity: widget.frameRingCapacity,
           );
 
     configurationFuture

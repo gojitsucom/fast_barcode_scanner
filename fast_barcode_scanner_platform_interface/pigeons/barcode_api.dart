@@ -140,6 +140,7 @@ class ScannerConfiguration {
     this.confidence,
     this.legacyImageCache,
     this.frameRing,
+    this.frameRingCapacity,
   });
 
   final List<BarcodeType?> types;
@@ -153,6 +154,8 @@ class ScannerConfiguration {
   final bool? legacyImageCache;
 
   final bool? frameRing;
+
+  final int? frameRingCapacity;
 }
 
 /// Configuration for updating scanner settings

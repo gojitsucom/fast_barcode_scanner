@@ -17,6 +17,7 @@ class _FakePlatform extends FastBarcodeScannerPlatform {
     IOSApiMode? apiMode,
     bool? legacyImageCache,
     bool? frameRing,
+    int? frameRingCapacity,
   }) async {
     return PreviewConfiguration(
       textureId: 0,

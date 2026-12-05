@@ -308,6 +308,20 @@ void main() {
       return sent!;
     }
 
+    test('init forwards frameRingCapacity', () async {
+      final sent = await sentConfiguration((scanner) => scanner.init(
+            [BarcodeType.qr],
+            Resolution.hd720,
+            Framerate.fps30,
+            DetectionMode.continuous,
+            CameraPosition.back,
+            frameRing: true,
+            frameRingCapacity: 4,
+          ));
+
+      expect(sent.frameRingCapacity, 4);
+    });
+
     test('init forwards frameRing and legacyImageCache', () async {
       final sent = await sentConfiguration((scanner) => scanner.init(
             [BarcodeType.qr],

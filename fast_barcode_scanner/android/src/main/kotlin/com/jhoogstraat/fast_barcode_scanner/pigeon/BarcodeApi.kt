@@ -476,7 +476,8 @@ data class ScannerConfiguration (
   val apiMode: IOSApiMode? = null,
   val confidence: Double? = null,
   val legacyImageCache: Boolean? = null,
-  val frameRing: Boolean? = null
+  val frameRing: Boolean? = null,
+  val frameRingCapacity: Long? = null
 )
  {
   companion object {
@@ -490,7 +491,8 @@ data class ScannerConfiguration (
       val confidence = pigeonVar_list[6] as Double?
       val legacyImageCache = pigeonVar_list[7] as Boolean?
       val frameRing = pigeonVar_list[8] as Boolean?
-      return ScannerConfiguration(types, mode, resolution, framerate, position, apiMode, confidence, legacyImageCache, frameRing)
+      val frameRingCapacity = pigeonVar_list[9] as Long?
+      return ScannerConfiguration(types, mode, resolution, framerate, position, apiMode, confidence, legacyImageCache, frameRing, frameRingCapacity)
     }
   }
   fun toList(): List<Any?> {
@@ -504,6 +506,7 @@ data class ScannerConfiguration (
       confidence,
       legacyImageCache,
       frameRing,
+      frameRingCapacity,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -514,7 +517,7 @@ data class ScannerConfiguration (
       return true
     }
     val other = other as ScannerConfiguration
-    return BarcodeApiPigeonUtils.deepEquals(this.types, other.types) && BarcodeApiPigeonUtils.deepEquals(this.mode, other.mode) && BarcodeApiPigeonUtils.deepEquals(this.resolution, other.resolution) && BarcodeApiPigeonUtils.deepEquals(this.framerate, other.framerate) && BarcodeApiPigeonUtils.deepEquals(this.position, other.position) && BarcodeApiPigeonUtils.deepEquals(this.apiMode, other.apiMode) && BarcodeApiPigeonUtils.deepEquals(this.confidence, other.confidence) && BarcodeApiPigeonUtils.deepEquals(this.legacyImageCache, other.legacyImageCache) && BarcodeApiPigeonUtils.deepEquals(this.frameRing, other.frameRing)
+    return BarcodeApiPigeonUtils.deepEquals(this.types, other.types) && BarcodeApiPigeonUtils.deepEquals(this.mode, other.mode) && BarcodeApiPigeonUtils.deepEquals(this.resolution, other.resolution) && BarcodeApiPigeonUtils.deepEquals(this.framerate, other.framerate) && BarcodeApiPigeonUtils.deepEquals(this.position, other.position) && BarcodeApiPigeonUtils.deepEquals(this.apiMode, other.apiMode) && BarcodeApiPigeonUtils.deepEquals(this.confidence, other.confidence) && BarcodeApiPigeonUtils.deepEquals(this.legacyImageCache, other.legacyImageCache) && BarcodeApiPigeonUtils.deepEquals(this.frameRing, other.frameRing) && BarcodeApiPigeonUtils.deepEquals(this.frameRingCapacity, other.frameRingCapacity)
   }
 
   override fun hashCode(): Int {
@@ -528,6 +531,7 @@ data class ScannerConfiguration (
     result = 31 * result + BarcodeApiPigeonUtils.deepHash(this.confidence)
     result = 31 * result + BarcodeApiPigeonUtils.deepHash(this.legacyImageCache)
     result = 31 * result + BarcodeApiPigeonUtils.deepHash(this.frameRing)
+    result = 31 * result + BarcodeApiPigeonUtils.deepHash(this.frameRingCapacity)
     return result
   }
 }

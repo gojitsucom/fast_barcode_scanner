@@ -265,6 +265,7 @@ extension ScannerConfigurationExtension on ScannerConfiguration {
     double? confidence,
     bool? legacyImageCache,
     bool? frameRing,
+    int? frameRingCapacity,
   }) {
     return ScannerConfiguration(
       types: types ?? this.types,
@@ -276,6 +277,7 @@ extension ScannerConfigurationExtension on ScannerConfiguration {
       confidence: confidence ?? this.confidence,
       legacyImageCache: legacyImageCache ?? this.legacyImageCache,
       frameRing: frameRing ?? this.frameRing,
+      frameRingCapacity: frameRingCapacity ?? this.frameRingCapacity,
     );
   }
 }

@@ -1,7 +1,7 @@
 package com.jhoogstraat.fast_barcode_scanner
 
 class FrameRing<T>(
-    private val capacity: Int,
+    capacity: Int,
     private val nowMs: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
     private class Slot<T>(
@@ -12,6 +12,8 @@ class FrameRing<T>(
     )
 
     private val slots = ArrayDeque<Slot<T>>()
+
+    private var capacity = capacity
 
     private var nextId = 1L
 
@@ -41,6 +43,13 @@ class FrameRing<T>(
 
     @Synchronized
     fun get(id: Long): T? = slots.firstOrNull { it.id == id }?.frame
+
+    @Synchronized
+    fun resize(capacity: Int) {
+        require(capacity >= 1) { "Frame ring capacity must be at least 1, got $capacity" }
+        this.capacity = capacity
+        while (slots.size > capacity) slots.removeFirst()
+    }
 
     @Synchronized
     fun clear() {
