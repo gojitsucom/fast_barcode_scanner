@@ -13,6 +13,7 @@
 - Source-breaking for custom implementations and fakes:
   - `FastBarcodeScannerPlatform.init` gained the named parameters `legacyImageCache`, `frameRing` and `frameRingCapacity`; overrides must declare all three.
   - `CameraController.encodeFrame` is a new abstract member; classes that implement `CameraController` must add it.
+  - Abstract `CameraController.initialize` gained the named parameters `legacyImageCache`, `frameRing` and `frameRingCapacity`; classes that implement `CameraController` must add them.
   - `BarcodeData ==` and `hashCode` also compare `frameId`.
 
 ## 3.2.4
