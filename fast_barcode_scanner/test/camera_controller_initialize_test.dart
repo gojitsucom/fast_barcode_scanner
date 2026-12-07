@@ -137,6 +137,8 @@ void main() {
 
     test('rejects frameRingCapacity 33', () async {
       await expectLater(initializeWithCapacity(33), throwsArgumentError);
+      expect(controller.events.value, ScannerEvent.error);
+      expect(controller.state.error, isA<RangeError>());
     });
 
     test('accepts frameRingCapacity 32', () async {
@@ -172,6 +174,28 @@ void main() {
       await controller.configure();
 
       expect(fakePlatform.changeConfigurationCount, 2);
+    });
+
+    test('successful retry clears error left by failed configure', () async {
+      await initializeController();
+      fakePlatform.changeConfigurationError = Exception('NOT_RUNNING');
+      await expectLater(controller.configure(), throwsException);
+      expect(controller.events.value, ScannerEvent.error);
+
+      fakePlatform.changeConfigurationError = null;
+      await controller.configure();
+
+      expect(controller.events.value, ScannerEvent.resumed);
+      expect(controller.state.error, isNull);
+    });
+
+    test('successful configure keeps paused state', () async {
+      await initializeController();
+      await controller.pauseCamera();
+
+      await controller.configure();
+
+      expect(controller.events.value, ScannerEvent.paused);
     });
   });
 
@@ -428,6 +452,7 @@ void main() {
       await tester.pump();
 
       expect(tester.takeException(), isNull);
+      expect(fakePlatform.stopCount, 0);
     });
 
     testWidgets('dispose: false pause failure throws nothing', (tester) async {

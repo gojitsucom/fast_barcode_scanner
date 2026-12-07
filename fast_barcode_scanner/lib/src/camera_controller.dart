@@ -190,12 +190,12 @@ class _CameraController implements CameraController {
     int frameRingCapacity = 16,
     OnDetectionHandler? onScan,
   }) async {
-    if (frameRingCapacity < 1 || frameRingCapacity > maxFrameRingCapacity) {
-      throw RangeError.range(
-          frameRingCapacity, 1, maxFrameRingCapacity, 'frameRingCapacity');
-    }
     final generation = _disposeGeneration;
     try {
+      if (frameRingCapacity < 1 || frameRingCapacity > maxFrameRingCapacity) {
+        throw RangeError.range(
+            frameRingCapacity, 1, maxFrameRingCapacity, 'frameRingCapacity');
+      }
       final previewConfig = await _platform.init(
         types,
         resolution,
@@ -397,6 +397,11 @@ class _CameraController implements CameraController {
         );
 
         _onScan = _buildScanHandler(onScan);
+
+        if (events.value == ScannerEvent.error) {
+          state._error = null;
+          events.value = ScannerEvent.resumed;
+        }
       } catch (error) {
         state._error = error;
         events.value = ScannerEvent.error;
