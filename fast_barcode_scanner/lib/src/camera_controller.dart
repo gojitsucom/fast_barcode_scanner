@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 
 import '../fast_barcode_scanner.dart';
 
+const maxFrameRingCapacity = 32;
+
 class ScannerState {
   PreviewConfiguration? _previewConfig;
   ScannerConfiguration? _scannerConfig;
@@ -188,9 +190,9 @@ class _CameraController implements CameraController {
     int frameRingCapacity = 16,
     OnDetectionHandler? onScan,
   }) async {
-    if (frameRingCapacity < 1) {
-      throw ArgumentError.value(
-          frameRingCapacity, 'frameRingCapacity', 'must be at least 1');
+    if (frameRingCapacity < 1 || frameRingCapacity > maxFrameRingCapacity) {
+      throw RangeError.range(
+          frameRingCapacity, 1, maxFrameRingCapacity, 'frameRingCapacity');
     }
     final generation = _disposeGeneration;
     try {

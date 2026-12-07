@@ -37,7 +37,8 @@ class BarcodeCamera extends StatefulWidget {
     this.children = const [],
     this.dispose = true,
     ErrorCallback? onError,
-  })  : assert(frameRingCapacity >= 1),
+  })  : assert(frameRingCapacity >= 1 &&
+            frameRingCapacity <= maxFrameRingCapacity),
         onError = onError ?? _defaultOnError,
         super(key: key);
 

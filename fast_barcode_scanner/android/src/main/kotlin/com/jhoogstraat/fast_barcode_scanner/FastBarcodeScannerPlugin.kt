@@ -36,10 +36,9 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
     private var camera: Camera? = null
     private var flutterApi: FastBarcodeScannerFlutterApi? = null
     private var pickImageCompleter: TaskCompletionSource<Uri?>? = null
-    private val frameRing = FrameRing<Nv21Frame>(FRAME_RING_CAPACITY)
+    private val frameRing = FrameRing<Nv21Frame>(FrameRing.DEFAULT_CAPACITY)
 
     companion object {
-        private const val FRAME_RING_CAPACITY = 16
         private const val FRAME_JPEG_QUALITY = 85
         private const val FRAME_DIRECTORY = "missort_frames"
     }
@@ -93,7 +92,7 @@ class FastBarcodeScannerPlugin : FlutterPlugin, ActivityAware,
 
             // Use Pigeon configuration directly
 
-            frameRing.resize(configuration.frameRingCapacity?.toInt() ?: FRAME_RING_CAPACITY)
+            frameRing.resize(FrameRing.capacityFor(configuration.frameRingCapacity))
             val camera = Camera(
                 activityBinding.activity,
                 pluginBinding.textureRegistry.createSurfaceTexture(),

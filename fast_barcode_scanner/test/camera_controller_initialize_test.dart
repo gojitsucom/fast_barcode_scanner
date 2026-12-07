@@ -83,19 +83,28 @@ void main() {
       expect(controller.state.scannerConfig?.frameRing, isFalse);
     });
 
-    test('rejects frameRingCapacity below 1', () async {
-      await expectLater(
-        controller.initialize(
+    Future<void> initializeWithCapacity(int capacity) => controller.initialize(
           types: const [BarcodeType.qr],
           resolution: Resolution.hd720,
           framerate: Framerate.fps30,
           position: CameraPosition.back,
           detectionMode: DetectionMode.continuous,
           frameRing: true,
-          frameRingCapacity: 0,
-        ),
-        throwsArgumentError,
-      );
+          frameRingCapacity: capacity,
+        );
+
+    test('rejects frameRingCapacity 0', () async {
+      await expectLater(initializeWithCapacity(0), throwsArgumentError);
+    });
+
+    test('rejects frameRingCapacity 33', () async {
+      await expectLater(initializeWithCapacity(33), throwsArgumentError);
+    });
+
+    test('accepts frameRingCapacity 32', () async {
+      await initializeWithCapacity(maxFrameRingCapacity);
+
+      expect(fakePlatform.frameRingCapacity, 32);
     });
 
     test('forwards frameRing and legacyImageCache to the platform', () async {

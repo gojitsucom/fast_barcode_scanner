@@ -119,4 +119,14 @@ class FrameRingTest {
     fun `resize below 1 throws`() {
         FrameRing<String>(4).resize(0)
     }
+
+    @Test
+    fun `capacityFor maps null to default and clamps to 1 until 32`() {
+        assertEquals(16, FrameRing.capacityFor(null))
+        assertEquals(4, FrameRing.capacityFor(4))
+        assertEquals(1, FrameRing.capacityFor(0))
+        assertEquals(1, FrameRing.capacityFor(-5))
+        assertEquals(32, FrameRing.capacityFor(33))
+        assertEquals(32, FrameRing.capacityFor(4_294_967_297))
+    }
 }

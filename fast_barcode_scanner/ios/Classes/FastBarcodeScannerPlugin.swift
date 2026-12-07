@@ -9,8 +9,9 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
     var camera: Camera?
     var picker: ImagePicker?
     var flutterApi: FastBarcodeScannerFlutterApi?
-    private static let defaultFrameRingCapacity = 16
-    private let frameRing = FrameRing<CGImage>(capacity: defaultFrameRingCapacity)
+    private static let defaultFrameRingCapacity: Int64 = 16
+    private static let maxFrameRingCapacity: Int64 = 32
+    private let frameRing = FrameRing<CGImage>(capacity: Int(defaultFrameRingCapacity))
     private let frameEncodeQueue = DispatchQueue(label: "fast_barcode_scanner.frame_encode", qos: .userInitiated)
 
     init(factory: PreviewViewFactory) {
@@ -162,11 +163,8 @@ public class FastBarcodeScannerPlugin: NSObject, FlutterPlugin, FastBarcodeScann
             return camera.previewConfiguration.toPigeonPreviewConfiguration()
         }
 
-        let frameRingCapacity = configuration.frameRingCapacity.map(Int.init) ?? Self.defaultFrameRingCapacity
-        guard frameRingCapacity >= 1 else {
-            throw ScannerError.invalidArguments(configuration.frameRingCapacity)
-        }
-        frameRing.resize(capacity: frameRingCapacity)
+        let requestedCapacity = configuration.frameRingCapacity ?? Self.defaultFrameRingCapacity
+        frameRing.resize(capacity: Int(min(max(requestedCapacity, 1), Self.maxFrameRingCapacity)))
 
         let cachesLegacyImage = configuration.legacyImageCache != false
         let legacyImageCacher: ((String, UIImage) -> Void)? = cachesLegacyImage ? onCacheImage : nil

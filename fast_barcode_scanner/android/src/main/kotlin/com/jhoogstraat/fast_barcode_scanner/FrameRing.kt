@@ -59,5 +59,10 @@ class FrameRing<T>(
 
     companion object {
         const val OVERWRITE_WINDOW_MS = 500L
+        const val DEFAULT_CAPACITY = 16
+        const val MAX_CAPACITY = 32
+
+        fun capacityFor(requested: Long?): Int =
+            requested?.coerceIn(1L, MAX_CAPACITY.toLong())?.toInt() ?: DEFAULT_CAPACITY
     }
 }
