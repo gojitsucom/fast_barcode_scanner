@@ -62,11 +62,19 @@ class BarcodeCamera extends StatefulWidget {
 }
 
 class BarcodeCameraState extends State<BarcodeCamera> {
+  static final _mountedCameras = <BarcodeCameraState>{};
+
   var _opacity = 0.0;
   var showingError = false;
   Future<void> _configuration = Future.value();
 
   final cameraController = CameraController();
+
+  @override
+  void initState() {
+    super.initState();
+    _mountedCameras.add(this);
+  }
 
   @override
   void didChangeDependencies() {
@@ -118,11 +126,13 @@ class BarcodeCameraState extends State<BarcodeCamera> {
 
   @override
   void dispose() {
+    _mountedCameras.remove(this);
     if (widget.dispose) {
       cameraController.dispose();
     } else {
       _configuration
-          .then((_) => cameraController.pauseCamera())
+          .catchError((Object _) {})
+          .then((_) => _pauseUnlessShownElsewhere())
           .catchError((Object _) {});
     }
 
@@ -181,6 +191,13 @@ class BarcodeCameraState extends State<BarcodeCamera> {
         ),
       ),
     );
+  }
+
+  Future<void> _pauseUnlessShownElsewhere() async {
+    if (_mountedCameras.isNotEmpty || !cameraController.state.isInitialized) {
+      return;
+    }
+    await cameraController.pauseCamera();
   }
 
   void _safeSetState(VoidCallback fn) {

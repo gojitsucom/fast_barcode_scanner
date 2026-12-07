@@ -401,9 +401,9 @@ class _CameraController implements CameraController {
         state._error = error;
         events.value = ScannerEvent.error;
         rethrow;
+      } finally {
+        _configuring = false;
       }
-
-      _configuring = false;
     }
   }
 

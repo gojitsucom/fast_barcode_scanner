@@ -11,6 +11,8 @@ class _FakePlatform extends FastBarcodeScannerPlatform {
   Completer<PreviewConfiguration>? pendingInit;
   int stopCount = 0;
   Object? stopError;
+  int changeConfigurationCount = 0;
+  Object? changeConfigurationError;
 
   @override
   Future<PreviewConfiguration> init(
@@ -40,6 +42,20 @@ class _FakePlatform extends FastBarcodeScannerPlatform {
   }
 
   @override
+  Future<PreviewConfiguration> changeConfiguration({
+    List<BarcodeType>? types,
+    Resolution? resolution,
+    Framerate? framerate,
+    DetectionMode? detectionMode,
+    CameraPosition? position,
+  }) async {
+    changeConfigurationCount++;
+    final error = changeConfigurationError;
+    if (error != null) throw error;
+    return _previewConfiguration;
+  }
+
+  @override
   Future<void> stop() async {
     stopCount++;
     final error = stopError;
@@ -56,15 +72,34 @@ class _FakePlatform extends FastBarcodeScannerPlatform {
   void setOnErrorHandler(OnErrorHandler? handler) {}
 }
 
+final _previewConfiguration = PreviewConfiguration(
+  textureId: 0,
+  targetRotation: 0,
+  height: 1280,
+  width: 720,
+  analysisWidth: 720,
+  analysisHeight: 1280,
+);
+
 void main() {
   final fakePlatform = _FakePlatform();
   FastBarcodeScannerPlatform.instance = fakePlatform;
   final controller = CameraController();
 
+  Future<void> initializeController() => controller.initialize(
+        types: const [BarcodeType.qr],
+        resolution: Resolution.hd720,
+        framerate: Framerate.fps30,
+        position: CameraPosition.back,
+        detectionMode: DetectionMode.continuous,
+      );
+
   tearDown(() {
     fakePlatform.pendingInit = null;
     fakePlatform.stopCount = 0;
     fakePlatform.stopError = null;
+    fakePlatform.changeConfigurationCount = 0;
+    fakePlatform.changeConfigurationError = null;
     return controller.dispose();
   });
 
@@ -121,6 +156,75 @@ void main() {
       expect(fakePlatform.legacyImageCache, isFalse);
       expect(fakePlatform.frameRing, isTrue);
       expect(controller.state.scannerConfig?.frameRing, isTrue);
+    });
+  });
+
+  group('configure', () {
+    test('runs again after a failed configure', () async {
+      await initializeController();
+      fakePlatform.changeConfigurationError = Exception('NOT_RUNNING');
+      await expectLater(controller.configure(), throwsException);
+
+      fakePlatform.changeConfigurationError = null;
+      await controller.configure();
+
+      expect(fakePlatform.changeConfigurationCount, 2);
+    });
+  });
+
+  group('BarcodeCamera(dispose: false) pause', () {
+    const cameraA = BarcodeCamera(
+        key: ValueKey('a'), types: [BarcodeType.qr], dispose: false);
+    const cameraB = BarcodeCamera(
+        key: ValueKey('b'), types: [BarcodeType.qr], dispose: false);
+
+    Widget screen(List<Widget> cameras) =>
+        MaterialApp(home: Stack(children: cameras));
+
+    testWidgets('skips pause when newer camera mounted before init settles',
+        (tester) async {
+      final pending = Completer<PreviewConfiguration>();
+      fakePlatform.pendingInit = pending;
+      await tester.pumpWidget(screen([cameraA]));
+
+      await tester.pumpWidget(screen([cameraB]));
+      pending.complete(_previewConfiguration);
+      await tester.pump();
+
+      expect(fakePlatform.stopCount, 0);
+      expect(controller.events.value, ScannerEvent.resumed);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      await controller.dispose();
+    });
+
+    testWidgets('skips pause when camera below is removed under newer one',
+        (tester) async {
+      await tester.pumpWidget(screen([cameraA]));
+      await tester.pump();
+      await tester.pumpWidget(screen([cameraA, cameraB]));
+      await tester.pump();
+
+      await tester.pumpWidget(screen([cameraB]));
+      await tester.pump();
+
+      expect(fakePlatform.stopCount, 0);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      await controller.dispose();
+    });
+
+    testWidgets('pauses after failed configure', (tester) async {
+      await initializeController();
+      fakePlatform.changeConfigurationError = Exception('NOT_RUNNING');
+      await tester.pumpWidget(screen([cameraA]));
+      await tester.pump();
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+
+      expect(fakePlatform.stopCount, 1);
+      await controller.dispose();
     });
   });
 

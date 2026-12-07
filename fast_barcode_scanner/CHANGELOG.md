@@ -8,7 +8,8 @@
 - `scanImage` and `retrieveCachedImage` rethrow platform errors without putting the scanner into its error state, so a failure no longer swaps the live preview for the error widget.
 - Android: a frame whose copy fails is dropped and logged instead of crashing the app.
 - `BarcodeCamera` closed before its `initialize` settles no longer throws an uncaught "This widget has been unmounted" error.
-- `BarcodeCamera(dispose: false)` unmounted while `initialize` is pending pauses the camera once it settles, and a failed pause no longer throws an uncaught error.
+- `BarcodeCamera(dispose: false)` unmounted pauses the camera once its `initialize` or `configure` settles. It pauses only while the camera is initialized and no other `BarcodeCamera` is mounted. A failed pause no longer throws an uncaught error.
+- `CameraController.configure` works again after a failed `configure`; before, every later call was silently skipped.
 - An `initialize` that fails or completes after `dispose()` started no longer sets the controller's error or state; `events` stays `uninitialized`.
 - Source-breaking for custom implementations and fakes:
   - `FastBarcodeScannerPlatform.init` gained the named parameters `legacyImageCache`, `frameRing` and `frameRingCapacity`; overrides must declare all three.
