@@ -1,6 +1,31 @@
-## 3.0.3
+## 3.2.5
 - `toggleTorch` resets its in-flight guard when the platform call throws, so one failed toggle no longer disables the torch for the rest of the process
 - A torch toggle that succeeds after a failed one clears the error state the failure left behind (`ScannerEvent.error` → `resumed`)
+
+## 3.2.4
+- Android: fix the fatal `IllegalArgumentException` "No available camera can be found" when the scanner opens (MOB-4120). The camera bind ran in a CameraX listener on the main looper with no try/catch. It now checks that a camera matches the selector first. A missing camera fails `initialize` with code `NO_INPUT_DEVICE`. Any other load error fails `initialize` with code `UNKNOWN` instead of crashing. Its details carry the exception's stack trace.
+- Android: `initialize`, `start` and `changeConfiguration` failures now reach Dart with the `ScannerException` codes, such as `UNAUTHORIZED`, `NO_INPUT_DEVICE`, `NOT_INITIALIZED`, `NO_ACTIVITY` and `UNKNOWN`. They used to carry the Kotlin class name as the code: `Unauthorized` is now `UNAUTHORIZED`.
+- Android: a failed `initialize` releases its camera, so a retry builds a new camera from the retry's configuration instead of reusing the failed one. Releasing a camera now also shuts down its analysis thread and closes its ML Kit scanner.
+- Android: `dispose()` during `initialize` now fails that `initialize` with `NOT_INITIALIZED` instead of binding a camera no plugin owns.
+
+## 3.2.3
+- iOS: fix the `NSGenericException` crash "startRunning may not be called between calls to beginConfiguration and commitConfiguration" in `Camera.start()` (MOB-3960). Each preview view set its layer's session on the main thread. AVFoundation reconfigures the session for that, which could overlap `startRunning` on the session queue when the scanner reopened. The camera now owns one preview layer and attaches it on the session queue before the first start. Preview views only host that layer. A newer preview view takes it from an older one, and the older one takes it back once the newer one lets it go.
+- iOS: fix the `SIGTRAP` crash "Double value cannot be converted to Int because it is either infinite or NaN" when a barcode is detected (MOB-4118). Preview layer point conversion can return NaN or infinity. Barcodes now report no corners in that case instead of trapping.
+
+## 3.2.2
+- iOS: `retrieveCachedImage` returns the cached frame's path. It used to return the frame's `file:` URL with the scheme removed, whose path is percent-encoded: a value with `|` (an OSM DataMatrix) came back as `…%7C….jpeg` while the file was named with the `|`, so callers found no file and posted no photo. The file now gets a name of its own (a UUID) instead of the value, so a value with `/`, or one too long for a file name, can be cached too, and the cache map is guarded by a lock, since it is written on the capture queue and read on the platform thread.
+- Dart: a `file:` URL reported by an older native build is resolved to its path instead of having its scheme stripped.
+
+## 3.2.1
+- `CameraController.clearCachedImage()` no longer disposes the camera. It only clears the cached images. Previously it also called the platform `dispose()`, which stopped whichever camera was open at the time while the Dart state still reported it initialized, leaving a frozen preview. Callers that relied on it to shut the camera down must call `dispose()` instead.
+
+## 3.2.0
+- iOS: fix the `NSGenericException` crash "startRunning may not be called between calls to beginConfiguration and commitConfiguration". `changeConfiguration` now runs on the serial session queue so it cannot overlap a session start, and the configuration is always committed, even when adding the camera input fails.
+
+## 3.1.0
+- iOS: detect and recover from capture session interruptions instead of showing a silent black preview. The camera now observes `AVCaptureSessionWasInterrupted`/`InterruptionEnded`, verifies that `startRunning` actually took effect, revives the session on foreground, and reports failures to Dart as `ScannerEvent.error` (rendered via `BarcodeCamera.onError`), clearing the error automatically when the session resumes.
+- iOS: run session start/stop on the serial session queue instead of the global concurrent queue.
+- iOS: re-initializing while a camera instance already exists now ensures its session is running instead of silently returning a stopped session's configuration.
 
 ## 3.0.2
 ## 3.0.1

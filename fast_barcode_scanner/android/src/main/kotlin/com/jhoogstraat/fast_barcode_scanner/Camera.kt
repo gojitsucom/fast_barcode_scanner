@@ -59,8 +59,9 @@ class Camera(
 
     /* State */
     private var isInitialized = false
+    private var isReleased = false
     private val isRunning: Boolean
-        get() = cameraProvider.isBound(preview)
+        get() = ::preview.isInitialized && cameraProvider.isBound(preview)
     val torchState: Boolean
         get() = camera.cameraInfo.torchState.value == TorchState.ON
 
@@ -155,11 +156,18 @@ class Camera(
         val cameraProviderFuture = ProcessCameraProvider.getInstance(activity)
 
         val loadingCompleter = TaskCompletionSource<PreviewConfiguration>()
+        // Runs on the main looper: an uncaught throw here kills the app.
         cameraProviderFuture.addListener({
-            cameraProvider = cameraProviderFuture.get()
-            isInitialized = true
-            bindCameraUseCases()
-            loadingCompleter.setResult(getPreviewConfiguration())
+            try {
+                if (isReleased) throw ScannerException.NotInitialized()
+                cameraProvider = cameraProviderFuture.get()
+                isInitialized = true
+                bindCameraUseCases()
+                loadingCompleter.setResult(getPreviewConfiguration())
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to load camera", e)
+                loadingCompleter.setException(e)
+            }
         }, ContextCompat.getMainExecutor(activity))
 
         return loadingCompleter.task
@@ -196,7 +204,12 @@ class Camera(
         buildSelectorAndUseCases()
 
         // As required by CameraX, unbinds all use cases before trying to re-bind any of them.
+        // Also before the camera check: a session left bound here could not be stopped later.
         cameraProvider.unbindAll()
+
+        if (!cameraProvider.hasCamera(cameraSelector)) {
+            throw ScannerException.NoInputDeviceForConfig(scannerConfiguration)
+        }
 
         // Bind camera to Lifecycle
         camera = cameraProvider.bindToLifecycle(
@@ -226,8 +239,19 @@ class Camera(
         bindCameraUseCases()
     }
 
+    fun release() {
+        isReleased = true
+        try {
+            stopCamera()
+        } finally {
+            cameraExecutor.shutdown()
+            barcodeScanner.close()
+        }
+    }
+
     fun stopCamera() {
-        if (!isRunning || !isInitialized) {
+        // isRunning reads cameraProvider, which is unset when provider loading failed.
+        if (!isInitialized || !isRunning) {
             return
         }
 
