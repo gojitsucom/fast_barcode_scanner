@@ -62,7 +62,12 @@ class BarcodeCamera extends StatefulWidget {
 }
 
 class BarcodeCameraState extends State<BarcodeCamera> {
-  static final _mountedCameras = <BarcodeCameraState>{};
+  static final _owners = <BarcodeCameraState>[];
+
+  static void _dispatchScan(List<BarcodeData> barcodes) {
+    if (_owners.isEmpty) return;
+    _owners.last.widget.onScan?.call(barcodes);
+  }
 
   var _opacity = 0.0;
   var showingError = false;
@@ -73,7 +78,7 @@ class BarcodeCameraState extends State<BarcodeCamera> {
   @override
   void initState() {
     super.initState();
-    _mountedCameras.add(this);
+    _owners.add(this);
   }
 
   @override
@@ -86,7 +91,7 @@ class BarcodeCameraState extends State<BarcodeCamera> {
             resolution: widget.resolution,
             framerate: widget.framerate,
             position: widget.position,
-            onScan: onScan,
+            onScan: _dispatchScan,
           )
         : cameraController.initialize(
             types: widget.types,
@@ -94,7 +99,7 @@ class BarcodeCameraState extends State<BarcodeCamera> {
             framerate: widget.framerate,
             position: widget.position,
             detectionMode: widget.mode,
-            onScan: onScan,
+            onScan: _dispatchScan,
             apiMode: widget.apiMode,
             legacyImageCache: widget.legacyImageCache,
             frameRing: widget.frameRing,
@@ -126,7 +131,7 @@ class BarcodeCameraState extends State<BarcodeCamera> {
 
   @override
   void dispose() {
-    _mountedCameras.remove(this);
+    _owners.remove(this);
     if (widget.dispose) {
       cameraController.dispose();
     } else {
@@ -194,7 +199,7 @@ class BarcodeCameraState extends State<BarcodeCamera> {
   }
 
   Future<void> _pauseUnlessShownElsewhere() async {
-    if (_mountedCameras.isNotEmpty || !cameraController.state.isInitialized) {
+    if (_owners.isNotEmpty || !cameraController.state.isInitialized) {
       return;
     }
     await cameraController.pauseCamera();

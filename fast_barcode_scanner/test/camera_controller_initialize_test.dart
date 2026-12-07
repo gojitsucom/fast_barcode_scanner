@@ -12,6 +12,7 @@ class _FakePlatform extends FastBarcodeScannerPlatform {
   int stopCount = 0;
   Object? stopError;
   int changeConfigurationCount = 0;
+  OnDetectionHandler? detectHandler;
   Object? changeConfigurationError;
 
   @override
@@ -66,7 +67,9 @@ class _FakePlatform extends FastBarcodeScannerPlatform {
   Future<void> dispose() async {}
 
   @override
-  void setOnDetectHandler(OnDetectionHandler handler) {}
+  void setOnDetectHandler(OnDetectionHandler handler) {
+    detectHandler = handler;
+  }
 
   @override
   void setOnErrorHandler(OnErrorHandler? handler) {}
@@ -225,6 +228,58 @@ void main() {
 
       expect(fakePlatform.stopCount, 1);
       await controller.dispose();
+    });
+  });
+
+  group('BarcodeCamera scan owner', () {
+    final qr = BarcodeData(type: BarcodeType.qr, value: 'x');
+    late List<String> received;
+
+    setUp(() => received = []);
+
+    Widget camera(String name) => BarcodeCamera(
+          types: const [BarcodeType.qr],
+          dispose: false,
+          onScan: (_) => received.add(name),
+        );
+
+    Future<void> leave(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      await controller.dispose();
+    }
+
+    testWidgets('popped camera hands scans back to camera below',
+        (tester) async {
+      await tester.pumpWidget(MaterialApp(home: camera('x')));
+      await tester.pump();
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.push(MaterialPageRoute(builder: (_) => camera('y')));
+      await tester.pumpAndSettle();
+
+      fakePlatform.detectHandler!([qr]);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      fakePlatform.detectHandler!([qr]);
+
+      expect(received, ['y', 'x']);
+      expect(fakePlatform.stopCount, 0);
+      await leave(tester);
+    });
+
+    testWidgets('replacing camera route sends scans to new camera',
+        (tester) async {
+      await tester.pumpWidget(MaterialApp(home: camera('x')));
+      await tester.pump();
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.pushReplacement(MaterialPageRoute(builder: (_) => camera('y')));
+      await tester.pumpAndSettle();
+
+      fakePlatform.detectHandler!([qr]);
+
+      expect(received, ['y']);
+      expect(fakePlatform.stopCount, 0);
+      await leave(tester);
     });
   });
 
