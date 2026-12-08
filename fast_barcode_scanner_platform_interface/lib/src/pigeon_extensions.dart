@@ -263,6 +263,9 @@ extension ScannerConfigurationExtension on ScannerConfiguration {
     CameraPosition? position,
     IOSApiMode? apiMode,
     double? confidence,
+    bool? legacyImageCache,
+    bool? frameRing,
+    int? frameRingCapacity,
   }) {
     return ScannerConfiguration(
       types: types ?? this.types,
@@ -272,6 +275,9 @@ extension ScannerConfigurationExtension on ScannerConfiguration {
       position: position ?? this.position,
       apiMode: apiMode ?? this.apiMode,
       confidence: confidence ?? this.confidence,
+      legacyImageCache: legacyImageCache ?? this.legacyImageCache,
+      frameRing: frameRing ?? this.frameRing,
+      frameRingCapacity: frameRingCapacity ?? this.frameRingCapacity,
     );
   }
 }
@@ -329,12 +335,14 @@ extension BarcodeDataExtension on BarcodeData {
     String? value,
     BarcodeValueType? valueType,
     List<PointData?>? cornerPoints,
+    int? frameId,
   }) {
     return BarcodeData(
       type: type ?? this.type,
       value: value ?? this.value,
       valueType: valueType ?? this.valueType,
       cornerPoints: cornerPoints ?? this.cornerPoints,
+      frameId: frameId ?? this.frameId,
     );
   }
 

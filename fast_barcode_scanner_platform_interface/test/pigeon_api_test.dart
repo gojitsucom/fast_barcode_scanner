@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fast_barcode_scanner_platform_interface/src/pigeon_barcode_scanner.dart';
+import 'package:fast_barcode_scanner_platform_interface/src/pigeon_extensions.dart';
 import 'package:fast_barcode_scanner_platform_interface/src/pigeon_fast_barcode_scanner.dart';
 
 class TestPigeonFastBarcodeScanner extends PigeonFastBarcodeScanner {
@@ -251,6 +252,149 @@ void main() {
 
       expect(mockApi.methodCalls.length, equals(1));
       expect(mockApi.methodCalls[0].method, equals('clearCachedImage'));
+    });
+  });
+
+  group('frame id', () {
+    const encodeFrameChannel =
+        'dev.flutter.pigeon.fast_barcode_scanner_platform_interface.FastBarcodeScannerHostApi.encodeFrame';
+
+    test('encodeFrame sends the frame id and returns the path', () async {
+      Object? received;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMessageHandler(encodeFrameChannel, (message) async {
+        received = FastBarcodeScannerHostApi.pigeonChannelCodec
+            .decodeMessage(message);
+        return FastBarcodeScannerHostApi.pigeonChannelCodec
+            .encodeMessage(<Object?>['/c/f.jpeg']);
+      });
+      addTearDown(() => TestDefaultBinaryMessengerBinding
+          .instance.defaultBinaryMessenger
+          .setMockMessageHandler(encodeFrameChannel, null));
+
+      final path = await PigeonFastBarcodeScanner().encodeFrame(frameId: 7);
+
+      expect(received, <Object?>[7]);
+      expect(path, '/c/f.jpeg');
+    });
+
+    const initializeChannel =
+        'dev.flutter.pigeon.fast_barcode_scanner_platform_interface.FastBarcodeScannerHostApi.initialize';
+
+    Future<ScannerConfiguration> sentConfiguration(
+        Future<void> Function(PigeonFastBarcodeScanner scanner) init) async {
+      ScannerConfiguration? sent;
+      const codec = FastBarcodeScannerHostApi.pigeonChannelCodec;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMessageHandler(initializeChannel, (message) async {
+        sent = (codec.decodeMessage(message) as List<Object?>).single
+            as ScannerConfiguration;
+        return codec.encodeMessage(<Object?>[
+          PreviewConfiguration(
+            textureId: 1,
+            targetRotation: 0,
+            height: 720,
+            width: 1280,
+            analysisWidth: 1280,
+            analysisHeight: 720,
+          ),
+        ]);
+      });
+      addTearDown(() => TestDefaultBinaryMessengerBinding
+          .instance.defaultBinaryMessenger
+          .setMockMessageHandler(initializeChannel, null));
+
+      await init(PigeonFastBarcodeScanner());
+      return sent!;
+    }
+
+    test('init forwards frameRingCapacity', () async {
+      final sent = await sentConfiguration((scanner) => scanner.init(
+            [BarcodeType.qr],
+            Resolution.hd720,
+            Framerate.fps30,
+            DetectionMode.continuous,
+            CameraPosition.back,
+            frameRing: true,
+            frameRingCapacity: 4,
+          ));
+
+      expect(sent.frameRingCapacity, 4);
+    });
+
+    test('init forwards frameRing and legacyImageCache', () async {
+      final sent = await sentConfiguration((scanner) => scanner.init(
+            [BarcodeType.qr],
+            Resolution.hd720,
+            Framerate.fps30,
+            DetectionMode.continuous,
+            CameraPosition.back,
+            frameRing: true,
+            legacyImageCache: false,
+          ));
+
+      expect(sent.frameRing, isTrue);
+      expect(sent.legacyImageCache, isFalse);
+    });
+
+    test('init leaves frameRing off by default', () async {
+      final sent = await sentConfiguration((scanner) => scanner.init(
+            [BarcodeType.qr],
+            Resolution.hd720,
+            Framerate.fps30,
+            DetectionMode.continuous,
+            CameraPosition.back,
+          ));
+
+      expect(sent.frameRing, isNot(isTrue));
+    });
+
+    BarcodeData roundTrip(BarcodeData data) {
+      final ByteData encoded =
+          FastBarcodeScannerFlutterApi.pigeonChannelCodec.encodeMessage(data)!;
+      return FastBarcodeScannerFlutterApi.pigeonChannelCodec
+          .decodeMessage(encoded) as BarcodeData;
+    }
+
+    test('BarcodeData decodes frameId', () {
+      final decoded = roundTrip(BarcodeData(
+        type: BarcodeType.qr,
+        value: 'v',
+        frameId: 42,
+      ));
+      expect(decoded.frameId, 42);
+    });
+
+    test('BarcodeData decodes a missing frameId as null', () {
+      final decoded =
+          roundTrip(BarcodeData(type: BarcodeType.qr, value: 'v'));
+      expect(decoded.frameId, isNull);
+    });
+
+    test('BarcodeData copyWith keeps frameId', () {
+      final barcode =
+          BarcodeData(type: BarcodeType.qr, value: 'v', frameId: 42);
+
+      expect(barcode.copyWith(value: 'w').frameId, 42);
+      expect(barcode.copyWith(frameId: 7).frameId, 7);
+    });
+
+    test('ScannerConfiguration carries frameRing', () {
+      final configuration = ScannerConfiguration(
+        types: [BarcodeType.qr],
+        mode: DetectionMode.continuous,
+        resolution: Resolution.hd720,
+        framerate: Framerate.fps30,
+        position: CameraPosition.back,
+        frameRing: true,
+      );
+      const codec = FastBarcodeScannerHostApi.pigeonChannelCodec;
+
+      final decoded = codec.decodeMessage(codec.encodeMessage(configuration))
+          as ScannerConfiguration;
+
+      expect(decoded.frameRing, isTrue);
+      expect(configuration.copyWith().frameRing, isTrue);
     });
   });
 

@@ -1,6 +1,27 @@
-## 3.2.5
+## 3.3.1
 - `toggleTorch` resets its in-flight guard when the platform call throws, so one failed toggle no longer disables the torch for the rest of the process
 - A torch toggle that succeeds after a failed one clears the error state the failure left behind (`ScannerEvent.error` → `resumed`)
+
+## 3.3.0
+- Requires `fast_barcode_scanner_platform_interface` 4.0.0, which breaks the Pigeon wire format of older native code.
+- `BarcodeData.frameId` and `CameraController.encodeFrame(frameId)` to encode the camera frame a code was read from. `initialize` and `BarcodeCamera` take `legacyImageCache` (default `true`) to keep the per-code image cache.
+- The frame ring is opt-in: `initialize` and `BarcodeCamera` take `frameRing` (default `false`). Off, the ring copies and holds no frame, codes carry `frameId: null` and `encodeFrame` returns null.
+- `frameRing`, `frameRingCapacity` and `legacyImageCache` apply only when `initialize` creates the camera. A repeated `initialize` without `dispose()` that succeeds keeps the values the camera was created with, like the iOS `apiMode`. Call `dispose()` before changing them. On Android a failed `initialize` releases the camera and clears the frame ring, so the next `initialize` applies its own values.
+- With `frameRing: true`, Android and iOS (Vision) keep the last `frameRingCapacity` frames (default 16, 1 to `maxFrameRingCapacity` 32; outside that range `initialize` throws and sets `ScannerEvent.error`, native code clamps to it) that yielded codes in memory, downscaled to a long edge of at most 1280 px. A frame with the same codes as the newest one replaces it only within 500 ms of that frame, then takes a new id. `encodeFrame` writes the frame as JPEG (quality 85) and returns its path, or null once the frame has left the ring. The iOS AVFoundation path reports no `frameId`.
+- `encodeFrame` rethrows platform errors without putting the scanner into its error state.
+- `scanImage` and `retrieveCachedImage` rethrow platform errors without putting the scanner into its error state, so a failure no longer swaps the live preview for the error widget.
+- Android: a frame whose copy fails is dropped and logged instead of crashing the app.
+- `BarcodeCamera` closed before its `initialize` settles no longer throws an uncaught "This widget has been unmounted" error.
+- `BarcodeCamera(dispose: false)` unmounted pauses the camera once its `initialize` or `configure` settles. It pauses only while the camera is initialized and no other `BarcodeCamera` is mounted. A failed pause no longer throws an uncaught error.
+- Several mounted `BarcodeCamera`s share one camera. Scans go to the `onScan` of the most recently mounted one that is still mounted. Popping a `dispose: false` camera route hands scans back to the camera below, but the camera keeps the popped camera's types, resolution, framerate and position until the camera below configures again. A covered, offstage or kept-alive camera that was mounted last still receives scans.
+- `CameraController.configure` works again after a failed `configure`; before, every later call was silently skipped. A successful retry does not clear an earlier error.
+- `CameraController.configure` without `onScan` keeps the current scan handler; before, it dropped it and no `BarcodeCamera` got scans.
+- An `initialize` that fails or completes after `dispose()` started no longer sets the controller's error or state; `events` stays `uninitialized`.
+- Source-breaking for custom implementations and fakes:
+  - `FastBarcodeScannerPlatform.init` gained the named parameters `legacyImageCache`, `frameRing` and `frameRingCapacity`; overrides must declare all three.
+  - `CameraController.encodeFrame` is a new abstract member; classes that implement `CameraController` must add it.
+  - Abstract `CameraController.initialize` gained the named parameters `legacyImageCache`, `frameRing` and `frameRingCapacity`; classes that implement `CameraController` must add them.
+  - `BarcodeData ==` and `hashCode` also compare `frameId`.
 
 ## 3.2.4
 - Android: fix the fatal `IllegalArgumentException` "No available camera can be found" when the scanner opens (MOB-4120). The camera bind ran in a CameraX listener on the main looper with no try/catch. It now checks that a camera matches the selector first. A missing camera fails `initialize` with code `NO_INPUT_DEVICE`. Any other load error fails `initialize` with code `UNKNOWN` instead of crashing. Its details carry the exception's stack trace.

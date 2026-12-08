@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 
 import '../fast_barcode_scanner.dart';
 
+const maxFrameRingCapacity = 32;
+
 class ScannerState {
   PreviewConfiguration? _previewConfig;
   ScannerConfiguration? _scannerConfig;
@@ -61,6 +63,9 @@ abstract class CameraController {
     required CameraPosition position,
     required DetectionMode detectionMode,
     IOSApiMode? apiMode,
+    bool legacyImageCache = true,
+    bool frameRing = false,
+    int frameRingCapacity = 16,
     OnDetectionHandler? onScan,
   });
 
@@ -113,6 +118,8 @@ abstract class CameraController {
 
   Future<String?> retrieveCachedImage(String code);
 
+  Future<String?> encodeFrame(int frameId);
+
   Future<void> clearCachedImage();
 }
 
@@ -160,6 +167,8 @@ class _CameraController implements CameraController {
   /// Used to prevent command-spamming.
   bool _configuring = false;
 
+  int _disposeGeneration = 0;
+
   /// User-defined handler, called when a barcode is detected
   OnDetectionHandler? _onScan;
 
@@ -181,19 +190,33 @@ class _CameraController implements CameraController {
     required CameraPosition position,
     required DetectionMode detectionMode,
     IOSApiMode? apiMode,
+    bool legacyImageCache = true,
+    bool frameRing = false,
+    int frameRingCapacity = 16,
     OnDetectionHandler? onScan,
   }) async {
+    final generation = _disposeGeneration;
     try {
-      state._previewConfig = await _platform.init(
+      if (frameRingCapacity < 1 || frameRingCapacity > maxFrameRingCapacity) {
+        throw RangeError.range(
+            frameRingCapacity, 1, maxFrameRingCapacity, 'frameRingCapacity');
+      }
+      final previewConfig = await _platform.init(
         types,
         resolution,
         framerate,
         detectionMode,
         position,
         apiMode: apiMode,
+        legacyImageCache: legacyImageCache,
+        frameRing: frameRing,
+        frameRingCapacity: frameRingCapacity,
       );
+      if (generation != _disposeGeneration) return;
+      state._previewConfig = previewConfig;
 
       _onScan = _buildScanHandler(onScan);
+      _scanSilencerSubscription?.cancel();
       _scanSilencerSubscription =
           Stream.periodic(scannedCodeTimeout).listen((event) {
         final scanTime = _lastScanTime;
@@ -214,14 +237,19 @@ class _CameraController implements CameraController {
         position: position,
         mode: detectionMode,
         apiMode: apiMode,
+        legacyImageCache: legacyImageCache,
+        frameRing: frameRing,
+        frameRingCapacity: frameRingCapacity,
       );
 
       state._error = null;
 
       events.value = ScannerEvent.resumed;
     } catch (error) {
-      state._error = error;
-      events.value = ScannerEvent.error;
+      if (generation == _disposeGeneration) {
+        state._error = error;
+        events.value = ScannerEvent.error;
+      }
       rethrow;
     }
   }
@@ -256,6 +284,7 @@ class _CameraController implements CameraController {
 
   @override
   Future<void> dispose() async {
+    _disposeGeneration++;
     _platform.setOnErrorHandler(null);
     try {
       await _platform.dispose();
@@ -392,38 +421,34 @@ class _CameraController implements CameraController {
           position: position,
         );
 
-        _onScan = _buildScanHandler(onScan);
+        if (onScan != null) {
+          _onScan = _buildScanHandler(onScan);
+        }
       } catch (error) {
         state._error = error;
         events.value = ScannerEvent.error;
         rethrow;
+      } finally {
+        _configuring = false;
       }
-
-      _configuring = false;
     }
   }
 
   @override
   Future<List<BarcodeData>?> scanImage(ImageSourceData source) async {
-    try {
-      return await _platform.scanImage(source);
-    } catch (error) {
-      state._error = error;
-      events.value = ScannerEvent.error;
-      rethrow;
-    }
+    return await _platform.scanImage(source);
   }
 
   @override
   Future<String?> retrieveCachedImage(String code) async {
-    try {
-      final reported = await _platform.retrieveCachedImage(code: code);
-      return reported == null ? null : _localPath(reported);
-    } catch (error) {
-      state._error = error;
-      events.value = ScannerEvent.error;
-      rethrow;
-    }
+    final reported = await _platform.retrieveCachedImage(code: code);
+    return reported == null ? null : _localPath(reported);
+  }
+
+  @override
+  Future<String?> encodeFrame(int frameId) async {
+    final reported = await _platform.encodeFrame(frameId: frameId);
+    return reported == null ? null : _localPath(reported);
   }
 
   /// The platforms report a plain path. A `file:` URL, which older iOS
