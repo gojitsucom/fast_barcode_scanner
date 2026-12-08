@@ -237,6 +237,12 @@ class Camera: NSObject {
         scanner.start()
     }
 
+    func dispose() {
+        scanner.stop()
+        scanner.resultHandler = { _ in }
+        stop()
+    }
+
     func stopDetector() {
         scanner.stop()
     }

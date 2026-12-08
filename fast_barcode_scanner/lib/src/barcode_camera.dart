@@ -30,11 +30,16 @@ class BarcodeCamera extends StatefulWidget {
     this.framerate = Framerate.fps30,
     this.position = CameraPosition.back,
     this.apiMode,
+    this.legacyImageCache = true,
+    this.frameRing = false,
+    this.frameRingCapacity = 16,
     this.onScan,
     this.children = const [],
     this.dispose = true,
     ErrorCallback? onError,
-  })  : onError = onError ?? _defaultOnError,
+  })  : assert(frameRingCapacity >= 1 &&
+            frameRingCapacity <= maxFrameRingCapacity),
+        onError = onError ?? _defaultOnError,
         super(key: key);
 
   final List<BarcodeType> types;
@@ -43,6 +48,10 @@ class BarcodeCamera extends StatefulWidget {
   final DetectionMode mode;
   final CameraPosition position;
   final IOSApiMode? apiMode;
+  final bool legacyImageCache;
+
+  final bool frameRing;
+  final int frameRingCapacity;
   final OnDetectionHandler? onScan;
   final List<Widget> children;
   final ErrorCallback onError;
@@ -53,10 +62,24 @@ class BarcodeCamera extends StatefulWidget {
 }
 
 class BarcodeCameraState extends State<BarcodeCamera> {
+  static final _owners = <BarcodeCameraState>[];
+
+  static void _dispatchScan(List<BarcodeData> barcodes) {
+    if (_owners.isEmpty) return;
+    _owners.last.widget.onScan?.call(barcodes);
+  }
+
   var _opacity = 0.0;
   var showingError = false;
+  Future<void> _configuration = Future.value();
 
   final cameraController = CameraController();
+
+  @override
+  void initState() {
+    super.initState();
+    _owners.add(this);
+  }
 
   @override
   void didChangeDependencies() {
@@ -68,7 +91,7 @@ class BarcodeCameraState extends State<BarcodeCamera> {
             resolution: widget.resolution,
             framerate: widget.framerate,
             position: widget.position,
-            onScan: onScan,
+            onScan: _dispatchScan,
           )
         : cameraController.initialize(
             types: widget.types,
@@ -76,10 +99,14 @@ class BarcodeCameraState extends State<BarcodeCamera> {
             framerate: widget.framerate,
             position: widget.position,
             detectionMode: widget.mode,
-            onScan: onScan,
+            onScan: _dispatchScan,
             apiMode: widget.apiMode,
+            legacyImageCache: widget.legacyImageCache,
+            frameRing: widget.frameRing,
+            frameRingCapacity: widget.frameRingCapacity,
           );
 
+    _configuration = configurationFuture;
     configurationFuture
         .whenComplete(() => _safeSetState(() => _opacity = 1.0))
         .onError((error, stackTrace) => _safeSetState(() => showingError = true));
@@ -104,10 +131,14 @@ class BarcodeCameraState extends State<BarcodeCamera> {
 
   @override
   void dispose() {
+    _owners.remove(this);
     if (widget.dispose) {
       cameraController.dispose();
     } else {
-      cameraController.pauseCamera();
+      _configuration
+          .catchError((Object _) {})
+          .then((_) => _pauseUnlessShownElsewhere())
+          .catchError((Object _) {});
     }
 
     cameraController.events.removeListener(onScannerEvent);
@@ -167,8 +198,15 @@ class BarcodeCameraState extends State<BarcodeCamera> {
     );
   }
 
+  Future<void> _pauseUnlessShownElsewhere() async {
+    if (_owners.isNotEmpty || !cameraController.state.isInitialized) {
+      return;
+    }
+    await cameraController.pauseCamera();
+  }
+
   void _safeSetState(VoidCallback fn) {
-    if (context.mounted) {
+    if (mounted) {
       setState(fn);
     }
   }

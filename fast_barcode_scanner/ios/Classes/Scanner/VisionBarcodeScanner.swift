@@ -16,14 +16,23 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
     var cornerPointConverter: VisionBarcodeCornerPointConverter
     var confidence: Double
     var onDetection: (() -> Void)?
-    var capturedImage: UIImage?
     var onCacheImage: ((String, UIImage) -> Void)
+    private let cachesLegacyImage: Bool
+    private let frameRing: FrameRing<CGImage>?
+    private let ringGeneration: Int64
+    private lazy var ciContext = CIContext()
+
+    private var detectingFrame: CIImage?
+
+    private static let maxFrameLongEdge: CGFloat = 1280
 
     private let output = AVCaptureVideoDataOutput()
     private let outputQueue = DispatchQueue(label: "fast_barcode_scanner.data.serial", qos: .userInitiated,
             attributes: [], autoreleaseFrequency: .workItem)
     private lazy var visionBarcodesRequests: [VNDetectBarcodesRequest]! = {
-        let request = VNDetectBarcodesRequest(completionHandler: handleVisionRequestUpdate)
+        let request = VNDetectBarcodesRequest { [weak self] request, error in
+            self?.handleVisionRequestUpdate(request: request, error: error)
+        }
         if #available(iOS 15, *) {
             request.revision = VNDetectBarcodesRequestRevision2
         }
@@ -74,12 +83,15 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
         }
     }
 
-    init(cornerPointConverter: @escaping VisionBarcodeCornerPointConverter, confidence: Double, onCacheImage: @escaping ((String, UIImage) -> Void), resultHandler: @escaping ResultHandler, errorHandler: @escaping ErrorHandler) {
+    init(cornerPointConverter: @escaping VisionBarcodeCornerPointConverter, confidence: Double, onCacheImage: ((String, UIImage) -> Void)?, frameRing: FrameRing<CGImage>? = nil, resultHandler: @escaping ResultHandler, errorHandler: @escaping ErrorHandler) {
         self.resultHandler = resultHandler
         self.errorHandler = errorHandler
         self.cornerPointConverter = cornerPointConverter
         self.confidence = confidence
-        self.onCacheImage = onCacheImage
+        self.onCacheImage = onCacheImage ?? { _, _ in }
+        self.cachesLegacyImage = onCacheImage != nil
+        self.frameRing = frameRing
+        self.ringGeneration = frameRing?.generation ?? 0
         super.init()
 
         output.alwaysDiscardsLateVideoFrames = true
@@ -97,14 +109,12 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         if let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) {
-            do {
-                let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
-                let context = CIContext()
-                if let cgImage = context.createCGImage(ciImage, from: ciImage.extent) {
-                    let uiImage = UIImage(cgImage: cgImage)
-                    capturedImage = UIImage(cgImage: cgImage, scale: uiImage.scale, orientation: .right)
-                }
+            if cachesLegacyImage || frameRing != nil {
+                detectingFrame = CIImage(cvPixelBuffer: pixelBuffer)
+            }
+            defer { detectingFrame = nil }
 
+            do {
                 try visionSequenceHandler.perform(visionBarcodesRequests, on: pixelBuffer)
             } catch {
                 handleVisionRequestUpdate(request: nil, error: error)
@@ -151,16 +161,42 @@ class VisionBarcodeScanner: NSObject, BarcodeScanner, AVCaptureVideoDataOutputSa
                 barcodeDict[key] = barcode
             }
         }
-        let uniqueCodes = Array(barcodeDict.values)
+        var uniqueCodes = Array(barcodeDict.values)
 
-        if !uniqueCodes.isEmpty && capturedImage != nil {
-            onCacheImage((uniqueCodes.first!)[1] as! String, capturedImage!)
-            capturedImage = nil
+        if !uniqueCodes.isEmpty, let frameId = keepDetectingFrame(codeValues: Set(uniqueCodes.map { $0[1] as! String })) {
+            uniqueCodes = uniqueCodes.map { $0 + [frameId] }
+        }
+
+        if !uniqueCodes.isEmpty, let legacyImage = legacyCacheImage() {
+            onCacheImage((uniqueCodes.first!)[1] as! String, legacyImage)
         }
 
         onDetection?()
         DispatchQueue.main.async {
             self.resultHandler(uniqueCodes)
         }
+    }
+
+    private func keepDetectingFrame(codeValues: Set<String>) -> Int64? {
+        guard let frameRing = frameRing, let frame = detectingFrame,
+              let cgImage = downscaledCGImage(frame) else {
+            return nil
+        }
+        return frameRing.put(codeValues: codeValues, frame: cgImage, generation: ringGeneration)
+    }
+
+    private func legacyCacheImage() -> UIImage? {
+        guard cachesLegacyImage, let frame = detectingFrame,
+              let cgImage = ciContext.createCGImage(frame, from: frame.extent) else {
+            return nil
+        }
+        return UIImage(cgImage: cgImage, scale: 1, orientation: .right)
+    }
+
+    private func downscaledCGImage(_ image: CIImage) -> CGImage? {
+        let longEdge = max(image.extent.width, image.extent.height)
+        let scale = min(1, Self.maxFrameLongEdge / longEdge)
+        let scaled = scale < 1 ? image.transformed(by: CGAffineTransform(scaleX: scale, y: scale)) : image
+        return ciContext.createCGImage(scaled, from: scaled.extent.integral)
     }
 }
