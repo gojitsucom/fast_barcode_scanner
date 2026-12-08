@@ -9,7 +9,7 @@
 - Android: a frame whose copy fails is dropped and logged instead of crashing the app.
 - `BarcodeCamera` closed before its `initialize` settles no longer throws an uncaught "This widget has been unmounted" error.
 - `BarcodeCamera(dispose: false)` unmounted pauses the camera once its `initialize` or `configure` settles. It pauses only while the camera is initialized and no other `BarcodeCamera` is mounted. A failed pause no longer throws an uncaught error.
-- Several mounted `BarcodeCamera`s share one camera. Scans go to the `onScan` of the most recently mounted one that is still mounted. Popping a `dispose: false` camera route hands scans back to the camera below, but the camera keeps the popped camera's types, resolution, framerate, position and mode until the camera below configures again. A covered, offstage or kept-alive camera that was mounted last still receives scans.
+- Several mounted `BarcodeCamera`s share one camera. Scans go to the `onScan` of the most recently mounted one that is still mounted. Popping a `dispose: false` camera route hands scans back to the camera below, but the camera keeps the popped camera's types, resolution, framerate and position until the camera below configures again. A covered, offstage or kept-alive camera that was mounted last still receives scans.
 - `CameraController.configure` works again after a failed `configure`; before, every later call was silently skipped. A successful retry does not clear an earlier error.
 - `CameraController.configure` without `onScan` keeps the current scan handler; before, it dropped it and no `BarcodeCamera` got scans.
 - An `initialize` that fails or completes after `dispose()` started no longer sets the controller's error or state; `events` stays `uninitialized`.
