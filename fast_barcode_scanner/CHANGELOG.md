@@ -10,7 +10,8 @@
 - `BarcodeCamera` closed before its `initialize` settles no longer throws an uncaught "This widget has been unmounted" error.
 - `BarcodeCamera(dispose: false)` unmounted pauses the camera once its `initialize` or `configure` settles. It pauses only while the camera is initialized and no other `BarcodeCamera` is mounted. A failed pause no longer throws an uncaught error.
 - Several mounted `BarcodeCamera`s share one camera. Scans go to the `onScan` of the most recently mounted one that is still mounted. Popping a camera route hands scans back to the camera below. A covered, offstage or kept-alive camera that was mounted last still receives scans.
-- `CameraController.configure` works again after a failed `configure`; before, every later call was silently skipped. A successful retry clears the error and sets `resumed`; a paused camera stays `paused`.
+- `CameraController.configure` works again after a failed `configure`; before, every later call was silently skipped. A successful retry does not clear an earlier error.
+- `CameraController.configure` without `onScan` keeps the current scan handler; before, it dropped it and no `BarcodeCamera` got scans.
 - An `initialize` that fails or completes after `dispose()` started no longer sets the controller's error or state; `events` stays `uninitialized`.
 - Source-breaking for custom implementations and fakes:
   - `FastBarcodeScannerPlatform.init` gained the named parameters `legacyImageCache`, `frameRing` and `frameRingCapacity`; overrides must declare all three.

@@ -396,11 +396,8 @@ class _CameraController implements CameraController {
           position: position,
         );
 
-        _onScan = _buildScanHandler(onScan);
-
-        if (events.value == ScannerEvent.error) {
-          state._error = null;
-          events.value = ScannerEvent.resumed;
+        if (onScan != null) {
+          _onScan = _buildScanHandler(onScan);
         }
       } catch (error) {
         state._error = error;

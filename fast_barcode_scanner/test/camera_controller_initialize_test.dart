@@ -176,17 +176,35 @@ void main() {
       expect(fakePlatform.changeConfigurationCount, 2);
     });
 
-    test('successful retry clears error left by failed configure', () async {
+    test('successful configure leaves an existing error alone', () async {
       await initializeController();
       fakePlatform.changeConfigurationError = Exception('NOT_RUNNING');
       await expectLater(controller.configure(), throwsException);
-      expect(controller.events.value, ScannerEvent.error);
+      final error = controller.state.error;
 
       fakePlatform.changeConfigurationError = null;
       await controller.configure();
 
-      expect(controller.events.value, ScannerEvent.resumed);
-      expect(controller.state.error, isNull);
+      expect(controller.events.value, ScannerEvent.error);
+      expect(controller.state.error, same(error));
+    });
+
+    test('configure without onScan keeps the scan handler', () async {
+      final received = <List<BarcodeData>>[];
+      await controller.initialize(
+        types: const [BarcodeType.qr],
+        resolution: Resolution.hd720,
+        framerate: Framerate.fps30,
+        position: CameraPosition.back,
+        detectionMode: DetectionMode.continuous,
+        onScan: received.add,
+      );
+
+      await controller.configure();
+      fakePlatform.detectHandler!(
+          [BarcodeData(type: BarcodeType.qr, value: 'x')]);
+
+      expect(received, hasLength(1));
     });
 
     test('successful configure keeps paused state', () async {
