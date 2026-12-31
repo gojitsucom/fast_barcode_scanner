@@ -10,6 +10,50 @@ void main() {
   final phone = FakePlatform();
   final camera = useFakePlatform(phone);
 
+  // first in this file, because closing the camera would hide a wrong start
+  test('the camera starts closed, with the torch off', () {
+    expect(camera.events.value, ScannerEvent.uninitialized);
+    expect(camera.state.isInitialized, isFalse);
+    expect(camera.state.hasError, isFalse);
+    expect(camera.state.torchState, isFalse);
+    expect(camera.scannedBarcodes.value, isEmpty);
+  });
+
+  group('opening', () {
+    test('asks the phone for what the caller wants, else for the defaults',
+        () async {
+      await camera.open(types: [BarcodeType.qr, BarcodeType.ean8]);
+      expect(phone.openings, [
+        {
+          'types': [BarcodeType.qr, BarcodeType.ean8],
+          'resolution': Resolution.hd720,
+          'framerate': Framerate.fps30,
+          'mode': DetectionMode.continuous,
+          'position': CameraPosition.back,
+          'apiMode': null,
+          'legacyImageCache': true,
+          'frameRing': false,
+          'frameRingCapacity': 16,
+        }
+      ]);
+      expect(camera.events.value, ScannerEvent.resumed);
+    });
+
+    test('works again after it failed', () async {
+      phone.failures['init'] = StateError('no camera');
+      await expectLater(camera.open(), throwsStateError);
+      expect(camera.events.value, ScannerEvent.error);
+      expect(camera.state.hasError, isTrue);
+      expect(camera.state.isInitialized, isFalse);
+
+      phone.failures.clear();
+      await camera.open();
+      expect(camera.events.value, ScannerEvent.resumed);
+      expect(camera.state.hasError, isFalse);
+      expect(camera.state.isInitialized, isTrue);
+    });
+  });
+
   group('the size of the picture', () {
     test('is known once the camera runs', () async {
       expect(camera.analysisSize, isNull);

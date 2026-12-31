@@ -7,7 +7,7 @@ import 'support/fake_platform.dart';
 
 void main() {
   final phone = FakePlatform();
-  useFakePlatform(phone);
+  final camera = useFakePlatform(phone);
 
   Future<void> show(WidgetTester tester, Widget camera) async {
     await tester.pumpWidget(MaterialApp(home: camera));
@@ -19,6 +19,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
     expect(phone.calls, contains('dispose'));
+    // ignore: invalid_use_of_protected_member
+    expect(camera.events.hasListeners, isFalse);
   }
 
   testWidgets('shows the upright picture over the whole box', (tester) async {

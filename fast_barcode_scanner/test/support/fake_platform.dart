@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 class FakePlatform extends FastBarcodeScannerPlatform {
   final calls = <String>[];
 
+  /// The settings of every camera that was opened.
+  final openings = <Map<String, Object?>>[];
+
   /// The settings of every change of a running camera, without those left out.
   final changes = <Map<String, Object>>[];
 
@@ -31,6 +34,7 @@ class FakePlatform extends FastBarcodeScannerPlatform {
 
   void reset() {
     calls.clear();
+    openings.clear();
     changes.clear();
     failures.clear();
     delays.clear();
@@ -57,8 +61,20 @@ class FakePlatform extends FastBarcodeScannerPlatform {
     bool? legacyImageCache,
     bool? frameRing,
     int? frameRingCapacity,
-  }) =>
-      _answer('init', () => preview);
+  }) {
+    openings.add({
+      'types': types,
+      'resolution': resolution,
+      'framerate': framerate,
+      'mode': detectionMode,
+      'position': position,
+      'apiMode': apiMode,
+      'legacyImageCache': legacyImageCache,
+      'frameRing': frameRing,
+      'frameRingCapacity': frameRingCapacity,
+    });
+    return _answer('init', () => preview);
+  }
 
   @override
   Future<PreviewConfiguration> changeConfiguration({
