@@ -217,10 +217,24 @@ void main() {
     });
   });
 
-  test('closing works also when the phone has nothing to close', () async {
-    phone.failures['dispose'] = StateError('not initialized');
-    await camera.dispose();
-    expect(camera.events.value, ScannerEvent.uninitialized);
-    expect(camera.state.hasError, isFalse);
+  group('closing', () {
+    test('leaves no trace of the camera and its last error', () async {
+      await camera.open();
+      phone.failures['stop'] = StateError('busy');
+      await expectLater(camera.pauseCamera(), throwsStateError);
+      await camera.dispose();
+      expect(phone.calls.last, 'dispose');
+      expect(camera.events.value, ScannerEvent.uninitialized);
+      expect(camera.state.hasError, isFalse);
+      expect(camera.state.isInitialized, isFalse);
+      expect(camera.state.scannerConfig, isNull);
+    });
+
+    test('works also when the phone has nothing to close', () async {
+      phone.failures['dispose'] = StateError('not initialized');
+      await camera.dispose();
+      expect(camera.events.value, ScannerEvent.uninitialized);
+      expect(camera.state.hasError, isFalse);
+    });
   });
 }
