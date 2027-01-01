@@ -51,6 +51,12 @@ void main() {
     await leave(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+  testWidgets('works on phones only', (tester) async {
+    await show(tester, const BarcodeCamera(types: [BarcodeType.qr]));
+    expect(tester.takeException(), isUnsupportedError);
+    await leave(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('appears once the camera is ready, with what belongs on top',
       (tester) async {
     double opacity() =>

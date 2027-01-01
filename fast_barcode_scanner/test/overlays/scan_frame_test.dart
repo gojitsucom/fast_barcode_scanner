@@ -95,6 +95,18 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('are not reported when they come after the camera closed',
+        (tester) async {
+      await show(tester, reporting(const WideRectOfInterest()));
+      await scan(tester, [inside]);
+      await camera.dispose();
+      await scan(tester, [codeAt(200, 560, 520, 640, value: 'late')]);
+      expect(reported, [
+        ['inside']
+      ]);
+      await leave(tester);
+    });
+
     testWidgets('are not reported any more after the overlay is gone',
         (tester) async {
       await show(tester, reporting(const WideRectOfInterest()));

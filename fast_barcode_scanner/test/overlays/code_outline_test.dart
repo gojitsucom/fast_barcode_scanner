@@ -75,6 +75,21 @@ void main() {
     });
   }
 
+  testWidgets('surrounds the code when the phone analyses an upright picture',
+      (tester) async {
+    phone.preview = PreviewConfiguration(
+        textureId: 7,
+        targetRotation: 0,
+        width: 1280,
+        height: 720,
+        analysisWidth: 720,
+        analysisHeight: 1280);
+    await show(tester, const Size(390, 844), const CodeBoundaryOverlay());
+    await scan(tester, [code]);
+    expect(outline(tester), near(inPicture(tester, code)));
+    await leave(tester);
+  });
+
   testWidgets(
       'BUG (MOB-4716): expected the outline around the code on an iPad, '
       'actual smaller and closer to the middle', (tester) async {
