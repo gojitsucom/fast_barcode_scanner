@@ -33,7 +33,7 @@ void main() {
           'apiMode': null,
           'legacyImageCache': true,
           'frameRing': false,
-          'frameRingCapacity': 16,
+          'frameRingCapacity': 16
         }
       ]);
       expect(camera.events.value, ScannerEvent.resumed);
@@ -96,7 +96,7 @@ void main() {
       ('stop', camera.pauseCamera),
       ('start', camera.resumeCamera),
       ('stopDetector', camera.pauseScanner),
-      ('startDetector', camera.resumeScanner),
+      ('startDetector', camera.resumeScanner)
     ]) {
       test('report an error of $call and pass it on', () async {
         await camera.open();
@@ -141,16 +141,15 @@ void main() {
     test('sends what changes and keeps the rest', () async {
       await camera.open();
       await camera.configure(
-        types: [BarcodeType.qr],
-        detectionMode: DetectionMode.pauseVideo,
-        position: CameraPosition.front,
-      );
+          types: [BarcodeType.qr],
+          detectionMode: DetectionMode.pauseVideo,
+          position: CameraPosition.front);
       expect(phone.changes, [
         {
           'types': [BarcodeType.qr],
           'mode': DetectionMode.pauseVideo,
-          'position': CameraPosition.front,
-        },
+          'position': CameraPosition.front
+        }
       ]);
       final config = camera.state.scannerConfig!;
       expect(config.types, [BarcodeType.qr]);
@@ -196,9 +195,7 @@ void main() {
       await camera.open();
       phone.failures['changeConfiguration'] = StateError('busy');
       await expectLater(
-        camera.configure(framerate: Framerate.fps60),
-        throwsStateError,
-      );
+          camera.configure(framerate: Framerate.fps60), throwsStateError);
       expect(camera.events.value, ScannerEvent.error);
       expect(camera.state.error, isStateError);
       expect(camera.state.scannerConfig!.framerate, Framerate.fps30);

@@ -17,17 +17,13 @@ void main() {
   /// The frame of the scanner app in a box of [half]: 315 wide in the proportion 16 : 9, centred.
   const frame = Rect.fromLTRB(22.5, 231.40625, 337.5, 408.59375);
 
-  Future<void> show(
-    WidgetTester tester,
-    Widget overlay, [
-    Size size = half,
-  ]) async {
+  Future<void> show(WidgetTester tester, Widget overlay,
+      [Size size = half]) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      Directionality(textDirection: TextDirection.ltr, child: overlay),
-    );
+        Directionality(textDirection: TextDirection.ltr, child: overlay));
   }
 
   /// Leaves the screen and lets the pause between two sensing rounds pass.
@@ -49,9 +45,8 @@ void main() {
 
     MaterialPreviewOverlay reporting(RectOfInterest frame) =>
         MaterialPreviewOverlay(
-          rectOfInterest: frame,
-          onScan: (codes) => reported.add([for (final c in codes) c.value]),
-        );
+            rectOfInterest: frame,
+            onScan: (codes) => reported.add([for (final c in codes) c.value]));
 
     testWidgets('are reported when they are inside the frame', (tester) async {
       await show(tester, reporting(const WideRectOfInterest()));
@@ -61,10 +56,10 @@ void main() {
         codeAt(200, 440, 520, 520, value: 'over the upper edge'),
         codeAt(10, 560, 330, 640, value: 'over the left edge'),
         BarcodeData(type: BarcodeType.qr, value: 'no corners'),
-        codeAt(46, 464, 674, 816, value: 'as large as the frame'),
+        codeAt(46, 464, 674, 816, value: 'as large as the frame')
       ]);
       expect(reported, [
-        ['inside', 'as large as the frame'],
+        ['inside', 'as large as the frame']
       ]);
       await leave(tester);
     });
@@ -81,10 +76,9 @@ void main() {
       await show(tester, reporting(const WideRectOfInterest()));
       await scan(tester, [
         BarcodeData(
-          type: BarcodeType.qr,
-          value: 'one corner is missing',
-          cornerPoints: [...inside.cornerPoints!.take(3), null],
-        ),
+            type: BarcodeType.qr,
+            value: 'one corner is missing',
+            cornerPoints: [...inside.cornerPoints!.take(3), null])
       ]);
       expect(reported, isEmpty);
       await leave(tester);
@@ -95,14 +89,13 @@ void main() {
       // the frame is 130 to 230 across and 270 to 370 down
       await scan(tester, [inside, codeAt(262, 542, 458, 738, value: 'small')]);
       expect(reported, [
-        ['small'],
+        ['small']
       ]);
       await leave(tester);
     });
 
-    testWidgets('are not reported any more after the overlay is gone', (
-      tester,
-    ) async {
+    testWidgets('are not reported any more after the overlay is gone',
+        (tester) async {
       await show(tester, reporting(const WideRectOfInterest()));
       await leave(tester);
       phone.detect([inside]);
@@ -110,24 +103,22 @@ void main() {
     });
 
     testWidgets(
-      'BUG (MOB-4716): expected no report of a code above the frame on an '
-      'iPad, actual reported',
-      (tester) async {
-        const iPad = Size(768, 1024);
-        await show(tester, reporting(const WideRectOfInterest()), iPad);
-        final top = const WideRectOfInterest().rect(Offset.zero & iPad).top;
-        // the picture is 768 wide there, so 1365 high, and starts 171 above the box
-        const scale = 768 / 720;
-        const hidden = (1280 * scale - 1024) / 2;
-        expect(440 * scale - hidden, lessThan(top));
+        'BUG (MOB-4716): expected no report of a code above the frame on an '
+        'iPad, actual reported', (tester) async {
+      const iPad = Size(768, 1024);
+      await show(tester, reporting(const WideRectOfInterest()), iPad);
+      final top = const WideRectOfInterest().rect(Offset.zero & iPad).top;
+      // the picture is 768 wide there, so 1365 high, and starts 171 above the box
+      const scale = 768 / 720;
+      const hidden = (1280 * scale - 1024) / 2;
+      expect(440 * scale - hidden, lessThan(top));
 
-        await scan(tester, [codeAt(200, 390, 520, 440, value: 'above')]);
-        expect(reported, [
-          ['above'],
-        ]);
-        await leave(tester);
-      },
-    );
+      await scan(tester, [codeAt(200, 390, 520, 440, value: 'above')]);
+      expect(reported, [
+        ['above']
+      ]);
+      await leave(tester);
+    });
   });
 
   group('the frame', () {
@@ -135,41 +126,33 @@ void main() {
         tester.renderObject(find.byType(MaterialPreviewOverlay));
 
     testWidgets('leaves the middle clear and dims the rest', (tester) async {
-      await show(
-        tester,
-        const MaterialPreviewOverlay(rectOfInterest: WideRectOfInterest()),
-      );
+      await show(tester,
+          const MaterialPreviewOverlay(rectOfInterest: WideRectOfInterest()));
       expect(
-        drawn(tester),
-        paints
-          ..path(
-            color: Colors.black38,
-            includes: const [
+          drawn(tester),
+          paints
+            ..path(color: Colors.black38, includes: const [
               Offset(180, 100),
               Offset(10, 320),
-              Offset(180, 415),
-            ],
-            excludes: const [Offset(180, 320), Offset(30, 320)],
-          )
-          // the line is drawn along the inner side of the frame
-          ..rrect(
-            rrect: RRect.fromRectXY(frame.deflate(2.5), 9.5, 9.5),
-            color: Colors.black87,
-            strokeWidth: 5,
-            style: PaintingStyle.stroke,
-          ),
-      );
+              Offset(180, 415)
+            ], excludes: const [
+              Offset(180, 320),
+              Offset(30, 320)
+            ])
+            // the line is drawn along the inner side of the frame
+            ..rrect(
+                rrect: RRect.fromRectXY(frame.deflate(2.5), 9.5, 9.5),
+                color: Colors.black87,
+                strokeWidth: 5,
+                style: PaintingStyle.stroke));
       await leave(tester);
     });
 
     testWidgets('dims nothing without a background', (tester) async {
       await show(
-        tester,
-        const MaterialPreviewOverlay(
-          rectOfInterest: WideRectOfInterest(),
-          backgroundColor: null,
-        ),
-      );
+          tester,
+          const MaterialPreviewOverlay(
+              rectOfInterest: WideRectOfInterest(), backgroundColor: null));
       expect(drawn(tester), paintsExactlyCountTimes(#drawPath, 0));
       expect(drawn(tester), paintsExactlyCountTimes(#drawRRect, 1));
       await leave(tester);
@@ -177,14 +160,12 @@ void main() {
 
     testWidgets('turns green while a code is inside', (tester) async {
       await show(
-        tester,
-        MaterialPreviewOverlay(
-          rectOfInterest: const WideRectOfInterest(),
-          cutOutBorderColor: Colors.blue,
-          onScannedBoundaryColorSelector: (codes) =>
-              codes.isEmpty ? null : Colors.green,
-        ),
-      );
+          tester,
+          MaterialPreviewOverlay(
+              rectOfInterest: const WideRectOfInterest(),
+              cutOutBorderColor: Colors.blue,
+              onScannedBoundaryColorSelector: (codes) =>
+                  codes.isEmpty ? null : Colors.green));
       expect(drawn(tester), paints..rrect(color: Colors.blue));
       await scan(tester, [inside]);
       expect(drawn(tester), paints..rrect(color: Colors.green));
@@ -195,29 +176,27 @@ void main() {
 
     group('while it looks for codes', () {
       const sensing = MaterialPreviewOverlay(
-        rectOfInterest: WideRectOfInterest(),
-        showSensing: true,
-        sensingColor: Colors.amber,
-      );
+          rectOfInterest: WideRectOfInterest(),
+          showSensing: true,
+          sensingColor: Colors.amber);
 
       /// The moving line: how far outside the frame it is, how wide and how visible.
       (double, double, int) line(WidgetTester tester) {
         late (double, double, int) seen;
         expect(
-          drawn(tester),
-          paints
-            ..rrect(color: Colors.black87)
-            ..something((method, arguments) {
-              if (method != #drawRRect) return false;
-              final paint = arguments[1] as Paint;
-              expect(paint.color.withAlpha(255), isSameColorAs(Colors.amber));
-              final width = paint.strokeWidth;
-              final rest = frame.deflate(width / 2);
-              final out = rest.left - (arguments[0] as RRect).left;
-              seen = (out, width, (paint.color.a * 255).round());
-              return true;
-            }),
-        );
+            drawn(tester),
+            paints
+              ..rrect(color: Colors.black87)
+              ..something((method, arguments) {
+                if (method != #drawRRect) return false;
+                final paint = arguments[1] as Paint;
+                expect(paint.color.withAlpha(255), isSameColorAs(Colors.amber));
+                final width = paint.strokeWidth;
+                final rest = frame.deflate(width / 2);
+                final out = rest.left - (arguments[0] as RRect).left;
+                seen = (out, width, (paint.color.a * 255).round());
+                return true;
+              }));
         return seen;
       }
 
@@ -228,9 +207,8 @@ void main() {
         }
       }
 
-      testWidgets('a line appears, moves outwards and starts again', (
-        tester,
-      ) async {
+      testWidgets('a line appears, moves outwards and starts again',
+          (tester) async {
         await show(tester, sensing);
         expect(line(tester), (0, 5, 0));
         await run(tester, 230);
@@ -280,22 +258,14 @@ void main() {
   test('frames of the same size are equal', () {
     expect(RectOfInterest.wide(), const WideRectOfInterest());
     expect(RectOfInterest.wide().hashCode, const WideRectOfInterest().hashCode);
+    expect(RectOfInterest.wide(horizontalPadding: 10),
+        isNot(const WideRectOfInterest()));
     expect(
-      RectOfInterest.wide(horizontalPadding: 10),
-      isNot(const WideRectOfInterest()),
-    );
-    expect(
-      RectOfInterest.square(size: 80),
-      const SquareRectOfInterest(size: 80),
-    );
-    expect(
-      RectOfInterest.square(size: 80).hashCode,
-      const SquareRectOfInterest(size: 80).hashCode,
-    );
-    expect(
-      RectOfInterest.square(size: 80),
-      isNot(const SquareRectOfInterest(size: 81)),
-    );
+        RectOfInterest.square(size: 80), const SquareRectOfInterest(size: 80));
+    expect(RectOfInterest.square(size: 80).hashCode,
+        const SquareRectOfInterest(size: 80).hashCode);
+    expect(RectOfInterest.square(size: 80),
+        isNot(const SquareRectOfInterest(size: 81)));
   });
 
   testWidgets('the picture blurs when a code is found', (tester) async {
@@ -309,17 +279,13 @@ void main() {
           tester.widget<BackdropFilter>(find.byType(BackdropFilter)).filter;
       // ImageFilter tells its strength only in its text: "ImageFilter.blur(30.0, 30.0, clamp)"
       return double.parse(
-        RegExp(r'blur\(([\d.]+)').firstMatch('$filter')!.group(1)!,
-      );
+          RegExp(r'blur\(([\d.]+)').firstMatch('$filter')!.group(1)!);
     }
 
     await show(
-      tester,
-      const BlurPreviewOverlay(
-        blurAmount: 12,
-        duration: Duration(milliseconds: 100),
-      ),
-    );
+        tester,
+        const BlurPreviewOverlay(
+            blurAmount: 12, duration: Duration(milliseconds: 100)));
     expect(blur(), 0);
     phone.detect([inside]);
     await settle(const Duration(milliseconds: 100));

@@ -52,16 +52,15 @@ class FakePlatform extends FastBarcodeScannerPlatform {
 
   @override
   Future<PreviewConfiguration> init(
-    List<BarcodeType> types,
-    Resolution resolution,
-    Framerate framerate,
-    DetectionMode detectionMode,
-    CameraPosition position, {
-    IOSApiMode? apiMode,
-    bool? legacyImageCache,
-    bool? frameRing,
-    int? frameRingCapacity,
-  }) {
+      List<BarcodeType> types,
+      Resolution resolution,
+      Framerate framerate,
+      DetectionMode detectionMode,
+      CameraPosition position,
+      {IOSApiMode? apiMode,
+      bool? legacyImageCache,
+      bool? frameRing,
+      int? frameRingCapacity}) {
     openings.add({
       'types': types,
       'resolution': resolution,
@@ -71,25 +70,24 @@ class FakePlatform extends FastBarcodeScannerPlatform {
       'apiMode': apiMode,
       'legacyImageCache': legacyImageCache,
       'frameRing': frameRing,
-      'frameRingCapacity': frameRingCapacity,
+      'frameRingCapacity': frameRingCapacity
     });
     return _answer('init', () => preview);
   }
 
   @override
-  Future<PreviewConfiguration> changeConfiguration({
-    List<BarcodeType>? types,
-    Resolution? resolution,
-    Framerate? framerate,
-    DetectionMode? detectionMode,
-    CameraPosition? position,
-  }) {
+  Future<PreviewConfiguration> changeConfiguration(
+      {List<BarcodeType>? types,
+      Resolution? resolution,
+      Framerate? framerate,
+      DetectionMode? detectionMode,
+      CameraPosition? position}) {
     changes.add({
       if (types != null) 'types': types,
       if (resolution != null) 'resolution': resolution,
       if (framerate != null) 'framerate': framerate,
       if (detectionMode != null) 'mode': detectionMode,
-      if (position != null) 'position': position,
+      if (position != null) 'position': position
     });
     return _answer('changeConfiguration', () => preview);
   }
@@ -122,32 +120,22 @@ class FakePlatform extends FastBarcodeScannerPlatform {
 /// A camera picture of [width] x [height], which is also what the codes' corners refer to.
 PreviewConfiguration previewOf({required int width, required int height}) =>
     PreviewConfiguration(
-      textureId: 7,
-      targetRotation: 0,
-      width: width,
-      height: height,
-      analysisWidth: width,
-      analysisHeight: height,
-    );
+        textureId: 7,
+        targetRotation: 0,
+        width: width,
+        height: height,
+        analysisWidth: width,
+        analysisHeight: height);
 
 /// A code whose outline is [left], [top], [right], [bottom] in the camera's picture.
-BarcodeData codeAt(
-  int left,
-  int top,
-  int right,
-  int bottom, {
-  String value = 'JITSU1',
-}) =>
-    BarcodeData(
-      type: BarcodeType.code128,
-      value: value,
-      cornerPoints: [
-        PointData(x: left, y: top),
-        PointData(x: right, y: top),
-        PointData(x: right, y: bottom),
-        PointData(x: left, y: bottom),
-      ],
-    );
+BarcodeData codeAt(int left, int top, int right, int bottom,
+        {String value = 'JITSU1'}) =>
+    BarcodeData(type: BarcodeType.code128, value: value, cornerPoints: [
+      PointData(x: left, y: top),
+      PointData(x: right, y: top),
+      PointData(x: right, y: bottom),
+      PointData(x: left, y: bottom)
+    ]);
 
 /// Puts [fake] in place of the phone and leaves the one [CameraController] of the app clean after
 /// every test. Call it first in `main`: the controller keeps the platform it was created with.
@@ -164,16 +152,14 @@ CameraController useFakePlatform(FakePlatform fake) {
 }
 
 extension StartCamera on CameraController {
-  Future<void> open({
-    List<BarcodeType> types = const [BarcodeType.code128],
-    OnDetectionHandler? onScan,
-  }) =>
+  Future<void> open(
+          {List<BarcodeType> types = const [BarcodeType.code128],
+          OnDetectionHandler? onScan}) =>
       initialize(
-        types: types,
-        resolution: Resolution.hd720,
-        framerate: Framerate.fps30,
-        position: CameraPosition.back,
-        detectionMode: DetectionMode.continuous,
-        onScan: onScan,
-      );
+          types: types,
+          resolution: Resolution.hd720,
+          framerate: Framerate.fps30,
+          position: CameraPosition.back,
+          detectionMode: DetectionMode.continuous,
+          onScan: onScan);
 }

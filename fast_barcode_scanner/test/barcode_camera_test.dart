@@ -40,36 +40,25 @@ void main() {
 
   testWidgets('shows the native view on an iPhone', (tester) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform_views,
-      (call) async => null,
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform_views,
-        null,
-      ),
-    );
+        SystemChannels.platform_views, (call) async => null);
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform_views, null));
 
     await show(tester, const BarcodeCamera(types: [BarcodeType.qr]));
-    expect(
-      tester.widget<UiKitView>(find.byType(UiKitView)).viewType,
-      'fast_barcode_scanner.preview',
-    );
+    expect(tester.widget<UiKitView>(find.byType(UiKitView)).viewType,
+        'fast_barcode_scanner.preview');
     expect(find.byType(Texture), findsNothing);
     await leave(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('appears once the camera is ready, with what belongs on top', (
-    tester,
-  ) async {
+  testWidgets('appears once the camera is ready, with what belongs on top',
+      (tester) async {
     double opacity() =>
         tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity;
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: BarcodeCamera(types: [BarcodeType.qr], children: [Text('Torch')]),
-      ),
-    );
+    await tester.pumpWidget(const MaterialApp(
+        home:
+            BarcodeCamera(types: [BarcodeType.qr], children: [Text('Torch')])));
     expect(opacity(), 0);
     expect(find.byType(Texture), findsNothing);
     await tester.pumpAndSettle();
@@ -79,29 +68,25 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets('says what went wrong when the camera does not open', (
-    tester,
-  ) async {
+  testWidgets('says what went wrong when the camera does not open',
+      (tester) async {
     phone.failures['init'] = 'no camera';
     await show(
-      tester,
-      const BarcodeCamera(types: [BarcodeType.qr], children: [Text('Torch')]),
-    );
+        tester,
+        const BarcodeCamera(
+            types: [BarcodeType.qr], children: [Text('Torch')]));
     expect(find.text('Error:\nno camera'), findsOneWidget);
     expect(find.text('Torch'), findsNothing);
     await leave(tester);
   });
 
-  testWidgets('shows the caller\'s message, and the picture again afterwards', (
-    tester,
-  ) async {
+  testWidgets('shows the caller\'s message, and the picture again afterwards',
+      (tester) async {
     await show(
-      tester,
-      BarcodeCamera(
-        types: const [BarcodeType.qr],
-        onError: (context, error) => Text('Sorry: $error'),
-      ),
-    );
+        tester,
+        BarcodeCamera(
+            types: const [BarcodeType.qr],
+            onError: (context, error) => Text('Sorry: $error')));
     expect(find.byType(Texture), findsOneWidget);
 
     phone.report(ScannerErrorCodes.sessionStartFailed, 'did not start', 'busy');
@@ -116,31 +101,25 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets('a second camera takes over the open one with its own settings', (
-    tester,
-  ) async {
+  testWidgets('a second camera takes over the open one with its own settings',
+      (tester) async {
     await show(
-      tester,
-      const BarcodeCamera(types: [BarcodeType.qr], dispose: false),
-    );
+        tester, const BarcodeCamera(types: [BarcodeType.qr], dispose: false));
     await show(
-      tester,
-      const Center(
-        child: BarcodeCamera(
-          types: [BarcodeType.pdf417],
-          resolution: Resolution.hd1080,
-          framerate: Framerate.fps60,
-        ),
-      ),
-    );
+        tester,
+        const Center(
+            child: BarcodeCamera(
+                types: [BarcodeType.pdf417],
+                resolution: Resolution.hd1080,
+                framerate: Framerate.fps60)));
     expect(phone.calls.where((call) => call == 'init'), hasLength(1));
     expect(phone.changes, [
       {
         'types': [BarcodeType.pdf417],
         'resolution': Resolution.hd1080,
         'framerate': Framerate.fps60,
-        'position': CameraPosition.back,
-      },
+        'position': CameraPosition.back
+      }
     ]);
     await leave(tester);
   });
