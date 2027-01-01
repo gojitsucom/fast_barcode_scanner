@@ -1,4 +1,5 @@
 import 'package:fast_barcode_scanner/fast_barcode_scanner.dart';
+import 'package:fast_barcode_scanner/src/overlays/material_finder_overlay/material_finder_painter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -253,6 +254,30 @@ void main() {
         await leave(tester);
       });
     });
+  });
+
+  test('the frame is painted again when its look changes', () {
+    final border = Paint();
+    MaterialFinderPainter painter(
+            {double inflate = 0,
+            double opacity = 1,
+            Color sensing = Colors.white,
+            Color background = Colors.black38,
+            Paint? line}) =>
+        MaterialFinderPainter(
+            borderPaint: line ?? border,
+            backgroundColor: background,
+            rectOfInterest: const WideRectOfInterest(),
+            inflate: inflate,
+            opacity: opacity,
+            sensingColor: sensing);
+    final before = painter();
+    expect(painter().shouldRepaint(before), isFalse);
+    expect(painter(inflate: 0.5).shouldRepaint(before), isTrue);
+    expect(painter(opacity: 0.5).shouldRepaint(before), isTrue);
+    expect(painter(sensing: Colors.red).shouldRepaint(before), isTrue);
+    expect(painter(background: Colors.red).shouldRepaint(before), isTrue);
+    expect(painter(line: Paint()).shouldRepaint(before), isTrue);
   });
 
   test('frames of the same size are equal', () {
