@@ -159,6 +159,19 @@ void main() {
       expect(config.resolution, Resolution.hd720);
     });
 
+    test('can send the codes to somebody else', () async {
+      final before = <List<BarcodeData>>[], after = <List<BarcodeData>>[];
+      await camera.open(onScan: before.add);
+      await camera.configure(onScan: after.add);
+      final code = codeAt(100, 100, 200, 150);
+      phone.detect([code]);
+      expect(before, isEmpty);
+      expect(after, [
+        [code]
+      ]);
+      expect(camera.scannedBarcodes.value, [code]);
+    });
+
     test('waits for an open camera', () async {
       await camera.configure(resolution: Resolution.hd4k);
       expect(phone.calls, isEmpty);
@@ -187,6 +200,7 @@ void main() {
         throwsStateError,
       );
       expect(camera.events.value, ScannerEvent.error);
+      expect(camera.state.error, isStateError);
       expect(camera.state.scannerConfig!.framerate, Framerate.fps30);
     });
   });
