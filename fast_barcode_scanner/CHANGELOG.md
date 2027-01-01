@@ -1,3 +1,7 @@
+## 3.3.1
+- `toggleTorch` resets its in-flight guard when the platform call throws, so one failed toggle no longer disables the torch for the rest of the process
+- A torch toggle that succeeds after a failed one clears the error state the failure left behind (`ScannerEvent.error` → `resumed`)
+
 ## 3.3.0
 - Requires `fast_barcode_scanner_platform_interface` 4.0.0, which breaks the Pigeon wire format of older native code.
 - `BarcodeData.frameId` and `CameraController.encodeFrame(frameId)` to encode the camera frame a code was read from. `initialize` and `BarcodeCamera` take `legacyImageCache` (default `true`) to keep the per-code image cache.
